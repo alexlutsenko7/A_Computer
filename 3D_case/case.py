@@ -1,10 +1,12 @@
-# L computer case: QMTECH 10CL025 core board soldered on top of the I/O board revision 2.
+# L computer case: QMTECH 10CL025 core board soldered on top of the I/O board revision 2 (header U8)
+# and of the pad board Extra_PCB_Pads_U7 (header U7): joystick sockets at both ends of the case.
 # Run: C:\Tools\cadquery_env\Scripts\python.exe case.py   (in this folder; CadQuery 2.8)
 # Output: out/L_case_bottom.*, out/L_case_top.* (STEP + STL), out/L_case_assembly.step, out/*.svg
 #
 # Coordinates (mm): X = KiCad x - 50.95, Y = 155.40 - KiCad y, Z = 0 at the I/O board's bottom side.
 # The I/O board covers X 0..84.1, Y 0..83.43; J1 is at Y = 0, the DB9 sockets are at Y = 83.43.
-# The core board hangs over the J1 edge towards -Y, 3 mm above the I/O board.
+# The core board hangs over the J1 edge towards -Y, 3 mm above the I/O board; the pad board lies under
+# its other edge (U7) the same way, at the I/O board's level, its two DB9 sockets facing -Y.
 
 import os
 import sys
@@ -42,6 +44,33 @@ JTAG_Y0 = -46.00
 JTAG_Y1 = -25.00
 JTAG_H = 9.20
 
+# the pad board (Extra_PCB_Pads_U7, 84.1 x 19.5, no holes): case X = 184.28 - KiCad x,
+# Y = KiCad y - 174.52 (turned by 180 degrees against the I/O board's drawing); flush with the core
+# board on both sides, its edge under the core board 6.04 mm in from the core board's edge
+PAD_X0 = 0.18
+PAD_X1 = 84.28
+PAD_Y0 = -74.52
+PAD_Y1 = -55.02
+# its DB9 sockets J3 (pad 2) and J2 (pad 1): centres, and the flange 0.40 mm over the board edge
+# (the I/O board's: 0.47); flange 30.85 wide, 12.5 high from the board's top side, body 12.34 deep,
+# D-shell 6.4 in front of the flange
+PAD_J3_X = 18.18
+PAD_J2_X = 66.28
+PAD_FLANGE_OUT = 0.40
+DB9_FLANGE_W = 30.85
+DB9_FLANGE_H = 12.50
+DB9_BODY_D = 12.34
+DB9_SHELL_D = 6.40
+DB9_SHELL_W = 18.00
+# parts on the pad board's underside start 1.4 mm from its outer edge (R8, R16 at Y -73.12); C2 starts
+# at 1.0 mm (Y -73.52, X 41.5..43.1); header and DB9 legs go down 4.5 mm
+PAD_PARTS_Y0 = -73.12
+PAD_C2 = (41.48, 43.08, -73.52)
+PAD_PARTS_H = 1.30
+PAD_LEGS_H = 4.50
+PAD_DB9_LEGS = (-66.82, -63.98)
+PAD_HDR_LEGS = (-60.53, -55.45)
+
 # ---------------------------------------------------------------- case body
 # wall, floor and ceiling thickness
 WALL = 2.00
@@ -51,8 +80,8 @@ CEIL = 2.00
 EDGE_GAP = 0.60
 # the DB9 bodies stand 0.47 mm over the board edge: the wall behind them is 0.77 mm from the edge
 DB9_GAP = 0.77
-# room behind the core board's far edge (for the locating tongues)
-FAR_GAP = 2.00
+# the pad board's DB9 flanges are 0.30 mm from the far wall, as the I/O board's
+PAD_DB9_GAP = 0.30
 # room for the solder side: header pins (up to 4.5 mm) and DB9 legs (3.8 mm) under the I/O board
 STANDOFF = 5.00
 # free height above the DC jack
@@ -63,7 +92,7 @@ R_IN = 1.00
 XL = -EDGE_GAP
 XR = CORE_X1 + EDGE_GAP
 YT = IO_Y1 + DB9_GAP
-YB = CORE_Y0 - FAR_GAP
+YB = PAD_Y0 - PAD_FLANGE_OUT - PAD_DB9_GAP
 # levels: inner floor, inner ceiling, the joint between the two halves (= top side of the I/O board)
 Z_FLOOR = -STANDOFF
 Z_CEIL = CORE_ZT + JACK_H + TOP_GAP
@@ -77,23 +106,17 @@ BIG = 400.0
 POST_D = 7.00
 PIN_D = 2.80
 PIN_H = 2.50
-# supports under / over the core board's free edge (the empty U7 strip): centres, width, depth
-RIB_X = [12.0, 42.0, 72.0]
-RIB_W = 8.00
-RIB_DEPTH = 3.50
-# they do not clamp the board: gaps below and above it
-RIB_GAP_LOW = 0.30
-RIB_GAP_HIGH = 0.50
-# tongues of the top half that reach into the bottom half: thickness, depth, play, height in the top
-TNG_T = 1.20
-TNG_DOWN = 2.50
-TNG_PLAY = 0.20
-TNG_UP = 3.00
-# tongues on the far wall only: each fills the space between two of the bottom half's ribs (with play
-# at both ends), so the two halves are lined up along the wall and across it. No tongues on the side
-# walls: the core board is as wide as the case inside, the top half could not pass it
-TNG_FAR = [(RIB_X[0] + RIB_W * 0.5 + TNG_PLAY, RIB_X[1] - RIB_W * 0.5 - TNG_PLAY),
-           (RIB_X[1] + RIB_W * 0.5 + TNG_PLAY, RIB_X[2] - RIB_W * 0.5 - TNG_PLAY)]
+# supports under the pad board's outer edge (it has no holes; it hangs on the core board's U7 header):
+# X ranges clear of the underside parts nearest to the edge, 1.2 mm under the board, 0.3 mm below it
+PAD_RIB_X = [(4.00, 10.00), (30.00, 36.00), (72.00, 78.00)]
+PAD_RIB_IN = 1.20
+PAD_RIB_GAP = 0.30
+# hold-down of the top half over the pad board between its two sockets, 0.5 mm above the board
+PAD_HOLD_X = (37.00, 47.00)
+PAD_HOLD_Y1 = -70.00
+PAD_HOLD_GAP = 0.50
+# the two halves are lined up by the D-sub sockets: five flanges with their jack screws stand in the
+# openings of both end walls and the VGA wall (0.3 mm from the walls, 0.3 mm play at the sides)
 
 # ---------------------------------------------------------------- openings
 # every opening is cut through the wall; a pocket thins the wall around it to POCKET_LEFT so that a
@@ -200,7 +223,7 @@ def prism(f_grow, f_z0, f_z1):
 
 
 def wall_cut(c_wall, f_c, f_w, f_z0, f_z1, f_left):
-# a cutting box in wall 'T' (DB9 side), 'L' (VGA side) or 'R' (USB-C side), centred at f_c along the
+# a cutting box in wall 'T' (DB9 side), 'B' (pad board side), 'L' (VGA side) or 'R' (USB-C side), centred at f_c along the
 # wall; f_left = 0 cuts through, otherwise that much of the wall is left (pocket from outside)
     s_cut = None
     f_a = f_c - f_w * HALF
@@ -212,6 +235,8 @@ def wall_cut(c_wall, f_c, f_w, f_z0, f_z1, f_left):
         f_in = f_left
     if c_wall == "T":
         s_cut = box(f_a, f_b, YT + f_in, YT + BIG, f_z0, f_z1)
+    elif c_wall == "B":
+        s_cut = box(f_a, f_b, YB - BIG, YB - f_in, f_z0, f_z1)
     elif c_wall == "L":
         s_cut = box(XL - BIG, XL - f_in, f_a, f_b, f_z0, f_z1)
     else:
@@ -225,7 +250,7 @@ def cutters():
     s_all = None
     f_zb = Z_SPLIT
 # the two joystick sockets and the VGA socket: opening for flange, shell and jack screws + pocket
-    for (c_wall, f_c) in (("T", J4_X), ("T", J6_X), ("L", J2_Y)):
+    for (c_wall, f_c) in (("T", J4_X), ("T", J6_X), ("L", J2_Y), ("B", PAD_J3_X), ("B", PAD_J2_X)):
         as_cut.append(wall_cut(c_wall, f_c, DSUB_W, f_zb, Z_CEIL, 0))
         as_cut.append(wall_cut(c_wall, f_c, DSUB_POCKET_W, POCKET_Z0, f_zb + DSUB_POCKET_H, POCKET_LEFT))
 # the two USB-A sockets
@@ -248,7 +273,7 @@ def cutters():
 
 
 def bottom_half(s_shell, s_cut):
-# the bottom half: tray up to the top side of the I/O board, posts with pins, core board supports
+# the bottom half: tray up to the top side of the I/O board, posts with pins, pad board supports
     as_add = []
     s_part = None
     s_part = s_shell.intersect(box(-BIG, BIG, -BIG, BIG, -BIG, Z_SPLIT))
@@ -256,27 +281,20 @@ def bottom_half(s_shell, s_cut):
     for (f_x, f_y) in HOLES:
         as_add.append(cyl(f_x, f_y, POST_D, Z_FLOOR, 0))
         as_add.append(cyl(f_x, f_y, PIN_D, 0, PCB_T + PIN_H))
-# ribs from the far wall under the core board's free edge
-    for f_x in RIB_X:
-        as_add.append(box(f_x - RIB_W * HALF, f_x + RIB_W * HALF, YB, CORE_Y0 + RIB_DEPTH,
-                          Z_FLOOR, CORE_ZB - RIB_GAP_LOW))
+# ribs from the floor under the pad board's outer edge
+    for (f_a, f_b) in PAD_RIB_X:
+        as_add.append(box(f_a, f_b, PAD_Y0, PAD_Y0 + PAD_RIB_IN, Z_FLOOR, -PAD_RIB_GAP))
     s_part = fuse_all([s_part] + as_add).cut(s_cut).clean()
     return s_part
 
 
 def top_half(s_shell, s_cut):
-# the top half: walls above the I/O board, core board hold-downs, tongues
+# the top half: walls above the boards, pad board hold-down, ribs behind narrow wall strips
     as_add = []
     s_part = None
     s_part = s_shell.intersect(box(-BIG, BIG, -BIG, BIG, Z_SPLIT, BIG))
-# ribs from the ceiling over the core board's free edge
-    for f_x in RIB_X:
-        as_add.append(box(f_x - RIB_W * HALF, f_x + RIB_W * HALF, YB, CORE_Y0 + RIB_DEPTH,
-                          CORE_ZT + RIB_GAP_HIGH, Z_CEIL))
-# tongues on the far wall: glued part above the joint, free part (with play) below it
-    for (f_a, f_b) in TNG_FAR:
-        as_add.append(box(f_a, f_b, YB, YB + TNG_PLAY + TNG_T, Z_SPLIT, Z_SPLIT + TNG_UP))
-        as_add.append(box(f_a, f_b, YB + TNG_PLAY, YB + TNG_PLAY + TNG_T, Z_SPLIT - TNG_DOWN, Z_SPLIT))
+# from the far wall and the ceiling down to the pad board, between its two sockets
+    as_add.append(box(PAD_HOLD_X[0], PAD_HOLD_X[1], YB, PAD_HOLD_Y1, PCB_T + PAD_HOLD_GAP, Z_CEIL))
 # ribs behind the narrow wall strips between the openings
     for (f_a, f_b) in RIB_T:
         as_add.append(box(f_a, f_b, YT - RIB_IN, YT, RIB_Z0, Z_CEIL))
@@ -294,6 +312,29 @@ def core_board():
                            CORE_ZT, CORE_ZT + JACK_H),
                        box(JTAG_X0, CORE_X1, JTAG_Y0, JTAG_Y1, CORE_ZT, CORE_ZT + JTAG_H)])
     return s_core
+
+
+def pad_board():
+# the pad board as blocks: board, DB9 sockets (flange, body, D-shell), underside parts and legs
+    as_part = []
+    s_pad = None
+    as_part.append(box(PAD_X0, PAD_X1, PAD_Y0, PAD_Y1, 0, PCB_T))
+    f_yf = PAD_Y0 - PAD_FLANGE_OUT
+    for f_x in (PAD_J3_X, PAD_J2_X):
+# flange and body from the flange to the back, D-shell in front of it
+        as_part.append(box(f_x - DB9_FLANGE_W * HALF, f_x + DB9_FLANGE_W * HALF, f_yf, PAD_Y0 + DB9_BODY_D,
+                           PCB_T, PCB_T + DB9_FLANGE_H))
+        as_part.append(box(f_x - DB9_SHELL_W * HALF, f_x + DB9_SHELL_W * HALF, f_yf - DB9_SHELL_D, f_yf,
+                           PCB_T + 2.0, PCB_T + DB9_FLANGE_H - 2.0))
+# the socket's legs under the board
+        as_part.append(box(f_x - DB9_FLANGE_W * HALF, f_x + DB9_FLANGE_W * HALF, PAD_DB9_LEGS[0],
+                           PAD_DB9_LEGS[1], -PAD_LEGS_H, 0))
+# header legs, underside parts (C2 reaches nearest to the edge)
+    as_part.append(box(PAD_X0, PAD_X1, PAD_HDR_LEGS[0], PAD_HDR_LEGS[1], -PAD_LEGS_H, 0))
+    as_part.append(box(PAD_X0, PAD_X1, PAD_PARTS_Y0, PAD_Y1, -PAD_PARTS_H, 0))
+    as_part.append(box(PAD_C2[0], PAD_C2[1], PAD_C2[2], PAD_PARTS_Y0, -PAD_PARTS_H, 0))
+    s_pad = fuse_all(as_part)
+    return s_pad
 
 
 def io_board():
@@ -325,6 +366,7 @@ def main():
     s_top = None
     s_core = None
     s_board = None
+    s_pad = None
     s_asm = None
     i_bad = 0
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -335,6 +377,7 @@ def main():
     s_top = top_half(s_shell, s_cut)
     s_core = core_board()
     s_board = io_board()
+    s_pad = pad_board()
 # sizes
     s_bb = s_shell.BoundingBox()
     print("case outside: %.1f x %.1f x %.1f mm" % (s_bb.xlen, s_bb.ylen, s_bb.zlen))
@@ -343,7 +386,7 @@ def main():
     print("bottom: %d solid(s), %.1f cm3; top: %d solid(s), %.1f cm3"
           % (len(s_bottom.Solids()), s_bottom.Volume() / 1000.0, len(s_top.Solids()), s_top.Volume() / 1000.0))
 # fit check: nothing of the case may touch a board or a part
-    for (c_what, s_obj) in (("core board", s_core), ("I/O board", s_board)):
+    for (c_what, s_obj) in (("core board", s_core), ("pad board", s_pad), ("I/O board", s_board)):
         if s_obj is not None:
             for (c_half, s_half) in (("bottom", s_bottom), ("top", s_top)):
                 f_vol = overlap(s_half, s_obj)
@@ -364,6 +407,7 @@ def main():
     s_asm.add(s_bottom, name="case_bottom", color=cq.Color(0.25, 0.25, 0.28))
     s_asm.add(s_top, name="case_top", color=cq.Color(0.80, 0.80, 0.82, 0.5))
     s_asm.add(s_core, name="core_board_10CL025", color=cq.Color(0.1, 0.1, 0.1))
+    s_asm.add(s_pad, name="pad_board_U7", color=cq.Color(0.0, 0.3, 0.45))
     if s_board is not None:
         s_asm.add(s_board, name="io_board_r2", color=cq.Color(0.0, 0.35, 0.3))
     s_asm.save(os.path.join(OUT_DIR, "L_case_assembly.step"))
@@ -372,6 +416,7 @@ def main():
     picture(s_top, "top_inside.svg", (-1.0, -1.2, -1.5))
     picture(fuse_all([s_bottom, s_top]), "closed_db9_vga.svg", (-1.2, 1.0, 0.9))
     picture(fuse_all([s_bottom, s_top]), "closed_usb.svg", (1.2, 1.0, 0.9))
+    picture(fuse_all([s_bottom, s_top]), "closed_pads.svg", (1.0, -1.2, 0.9))
     if i_bad == 0:
         print("FIT CHECK PASS")
     else:

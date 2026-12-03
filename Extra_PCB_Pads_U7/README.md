@@ -69,7 +69,7 @@ I/O board's USB-C socket.
   list, not of the board; the supply pairs carry the same net on both pins.
 - Part numbers for an assembly order are not checked (74LVC245 in TSSOP-20, 74HCT2G34GV in SOT-457 on the SOT-23-6
   footprint); Gerbers in `jlcpcb/` (no parts list or placement file: hand assembly).
-- The printed case has no openings on this side.
+- The case (`3D_case/case.py`, since 2026-12-03) has the two openings for this board's sockets in its far wall.
 - Rules check: no errors; left are three ground pads with one thermal spoke (they also have a track) and one
   silkscreen note.
 
