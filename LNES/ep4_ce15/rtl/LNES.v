@@ -17,10 +17,14 @@
 /* Controls: */
 /* KEY0 (W13)    reset everything (the ESP32 restarts; the game has to be loaded again) */
 /* Ctrl+Alt+Del  back to the machine menu, as KEY1 (when the keys are released) */
+/* Mode 2 s      a pad board pad's Mode held for 2 s: back to the machine menu (10CL025) */
 /* KEY1 (Y13)    back to the machine menu (reconfigures to the factory image) */
 /* joysticks     DB9-1 = controller 1, DB9-2 = controller 2: the four directions and the button = A */
 /* (ESP32 F4 menu, mode bit 0: the two swapped; bit 1: the button is B, and A is on the keyboard) */
 /* keyboard      nes_keyboard.v: the buttons the joysticks do not have (B, Select, Start), Alt+F5 Reset */
+/* pad board     10CL025 only, header U7 (Extra_PCB_Pads_U7, md_pads.v): Mega Drive pads as controller 1 */
+/* and 2: C or Z = A, B or Y = B, A or X = Select, Start = Start; an Atari-style joystick there: */
+/* its button (pin 6) = A, pin 9 = B */
 /* LED           on 2.7 s after the start */
 `default_nettype none
 
@@ -77,6 +81,14 @@ module LNES #(
     input  wire        JOY2_RIGHT_N,
     input  wire        JOY2_FIRE_N,
 
+`ifdef CYCLONE10LP
+/* pad board on header U7: {C, B, Right, Left, Down, Up} per pad, active low; the select lines */
+    input  wire [5:0]  PAD1_N,
+    input  wire [5:0]  PAD2_N,
+    output wire        PAD1_SEL,
+    output wire        PAD2_SEL,
+`endif
+
 /* ESP32 Bluetooth audio (esp32/) */
 /* I2S bit clock from the ESP32 (master) */
     input  wire        BT_BCLK,
@@ -104,6 +116,9 @@ localparam integer ST_WRAM = 0;
 
 localparam integer CLK_HZ      = 21448864;
 localparam integer KBD_WAIT_MS = 1500;
+/* the Mode button in md_pads' button word; Mode held this long (2 s) = back to the machine menu */
+localparam integer P_MODE         = 11;
+localparam [31:0]  MODE_HOLD_CLKS = 2 * CLK_HZ;
 
 /* Clocks and resets */
 wire clk, clk_sd, clk_sdo, locked, pclk, vlocked;
@@ -245,6 +260,9 @@ reg         k1_held = 1'b0;
 reg  [2:0]  cad_s = 3'd0;
 /* Ctrl+Alt+Del: the same request when the keys are released */
 reg         cad_held = 1'b0;
+/* a pad board pad's Mode held for 2 s (set in the clk domain below) and its synchroniser */
+reg         r_mode_menu = 1'b0;
+reg  [2:0]  mode_s = 3'd0;
 /* 2.7 s after configuration: LED on (shows the machine started) */
 reg  [25:0] up_cnt = 26'd0;
 always @(posedge ruclk)
@@ -270,8 +288,10 @@ begin
     begin
         cad_held <= 1'b1;
     end
-/* reconfigure when the key or the keys are released */
-    ru_reconfig <= ru_reconfig | (k1_held && k1_s[2]) | (cad_held && !cad_s[2]);
+/* Mode held for 2 s */
+    mode_s <= {mode_s[1:0], r_mode_menu};
+/* reconfigure when the key or the keys are released, or at once for Mode */
+    ru_reconfig <= ru_reconfig | (k1_held && k1_s[2]) | (cad_held && !cad_s[2]) | mode_s[2];
     if (!up_cnt[25])
     begin
         up_cnt <= up_cnt + 26'd1;
@@ -352,8 +372,80 @@ wire       s2_a = stick2[4] && !jm_s[1];
 /* the second controller's button */
 wire       s2_b = stick2[4] && jm_s[1];
 /* {Right, Left, Down, Up, Start, Select, B, A} */
-wire [7:0] pad1 = {stick1[3:0], k_btn1[3:2], k_btn1[1] | s1_b, k_btn1[0] | s1_a};
-wire [7:0] pad2 = {stick2[3:0], k_btn2[3:2], k_btn2[1] | s2_b, k_btn2[0] | s2_a};
+wire [7:0] kpad1 = {stick1[3:0], k_btn1[3:2], k_btn1[1] | s1_b, k_btn1[0] | s1_a};
+wire [7:0] kpad2 = {stick2[3:0], k_btn2[3:2], k_btn2[1] | s2_b, k_btn2[0] | s2_a};
+`ifdef CYCLONE10LP
+/* The pad board's pads: {Mode, X, Y, Z, Start, C, B, A, Up, Down, Left, Right}, active high; */
+/* md = a Mega Drive pad (else a joystick: B = its pin 6, C = its pin 9) */
+wire [11:0] u7_btn1, u7_btn2;
+wire        u7_md1, u7_md2;
+md_pads #(.CLK_HZ(CLK_HZ)) u_pads (
+    .clk    (clk),
+    .rst_n  (por_n),
+    .pad1_n (PAD1_N),
+    .pad2_n (PAD2_N),
+    .sel1   (PAD1_SEL),
+    .sel2   (PAD2_SEL),
+    .btn1   (u7_btn1),
+    .btn2   (u7_btn2),
+    .md1    (u7_md1),
+    .md2    (u7_md2),
+    .six1   (),
+    .six2   ()
+);
+/* Mode held for 2 s on either pad: back to the machine menu, as KEY1 (Mode has no other use) */
+reg  [31:0] r_mode_cnt = 32'd0;
+always @(posedge clk)
+begin
+/* the hold time counts while Mode is down */
+    if (!(u7_btn1[P_MODE] | u7_btn2[P_MODE]))
+    begin
+        r_mode_cnt <= 32'd0;
+    end
+    else if (r_mode_cnt != MODE_HOLD_CLKS)
+    begin
+        r_mode_cnt <= r_mode_cnt + 32'd1;
+    end
+/* held for 2 s: set until the FPGA reconfigures */
+    if (r_mode_cnt == MODE_HOLD_CLKS)
+    begin
+        r_mode_menu <= 1'b1;
+    end
+end
+/* all four joysticks as loader keys while the ESP32's screen is open (osd_joy.v) */
+wire [17:0] jkeys;
+osd_joy u_osdjoy (
+    .clk    (clk),
+    .osd_on (l_osd_on),
+    .joy1_n ({JOY1_FIRE_N, JOY1_RIGHT_N, JOY1_LEFT_N, JOY1_DOWN_N, JOY1_UP_N}),
+    .joy2_n ({JOY2_FIRE_N, JOY2_RIGHT_N, JOY2_LEFT_N, JOY2_DOWN_N, JOY2_UP_N}),
+    .pad1   (u7_btn1),
+    .pad2   (u7_btn2),
+    .md1    (u7_md1),
+    .md2    (u7_md2),
+    .keys   (jkeys)
+);
+/* swapped with the joysticks (F4 mode bit 0) */
+wire [11:0] u7_p1  = jm_s[0] ? u7_btn2 : u7_btn1;
+wire [11:0] u7_p2  = jm_s[0] ? u7_btn1 : u7_btn2;
+wire        u7_m1  = jm_s[0] ? u7_md2 : u7_md1;
+/* the second port's kind */
+wire        u7_m2  = jm_s[0] ? u7_md1 : u7_md2;
+/* as an NES controller {Right, Left, Down, Up, Start, Select, B, A}: */
+/* Mega Drive pad: C / Z = A, B / Y = B, A / X = Select; joystick: pin 6 = A, pin 9 = B */
+wire [7:0] u7_n1 = {u7_p1[0], u7_p1[1], u7_p1[2], u7_p1[3], u7_p1[7], u7_p1[4] | u7_p1[10],
+                    u7_m1 ? (u7_p1[5] | u7_p1[9]) : u7_p1[6], u7_m1 ? (u7_p1[6] | u7_p1[8]) : u7_p1[5]};
+wire [7:0] u7_n2 = {u7_p2[0], u7_p2[1], u7_p2[2], u7_p2[3], u7_p2[7], u7_p2[4] | u7_p2[10],
+                    u7_m2 ? (u7_p2[5] | u7_p2[9]) : u7_p2[6], u7_m2 ? (u7_p2[6] | u7_p2[8]) : u7_p2[5]};
+/* each controller: the pad board's pad together with the joystick and the keyboard */
+wire [7:0] pad1 = kpad1 | u7_n1;
+wire [7:0] pad2 = kpad2 | u7_n2;
+`else
+/* the EP4CE15 board has no pad board */
+wire [17:0] jkeys = 18'd0;
+wire [7:0] pad1 = kpad1;
+wire [7:0] pad2 = kpad2;
+`endif
 
 /* The machine */
 wire        px_stb, px_eof, a_run, wram_tgl;
@@ -507,7 +599,7 @@ reg [31:0] snap_rdata;
 tape_loader #(.BAUD_DIV(745), .CORE_ID(32'h4E45_0001)) u_tape (
     .clk         (clk_sd),
     .rst_n       (rst_sd_n),
-    .keys        (lkeys),
+    .keys        (lkeys | jkeys),
     .keyraw      (kb_raw),
     .cen_tgl     (1'b0),
     .mic         (1'b0),

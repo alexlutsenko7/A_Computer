@@ -37,7 +37,12 @@ this was written: see `../../docs/PLAN.md`.
 
 ## Controllers
 
-The joystick gives the four directions and one button; the other buttons are keys.
+**Pad board on header U7** (`Extra_PCB_Pads_U7/`, 10CL025 build only, under `ifdef CYCLONE10LP`): Mega Drive pads
+as controllers 1 and 2 (`md_pads.v`): C or Z = A, B or Y = B, A or X = Select, Start = Start. An Atari-style joystick
+in a pad board socket: its button (pin 6) = A, pin 9 = B. They act together with the joysticks and the keys.
+A 6-button pad's **Mode held for 2 s** = back to the machine menu (as KEY1 / Ctrl+Alt+Del).
+
+The I/O board's joystick gives the four directions and one button; the other buttons are keys.
 
 | Button | Controller 1 | Controller 2 |
 |---|---|---|
@@ -48,7 +53,7 @@ The joystick gives the four directions and one button; the other buttons are key
 | Start | Enter | `T` |
 
 F4 opens the joystick menu: which DB9 port is controller 1, and whether the joystick's button is A (default) or
-B (then A is on the keys only).
+B (then A is on the keys only). It swaps the pad board's two sockets as well.
 
 ## Keys
 
@@ -88,3 +93,10 @@ cd ../../AMenu/ep4_ce15 && python3 tools/mk_flash.py     # output_files/machines
 | `sim/run_sim.sh`, `sim/tb_nes.sv` | simulation (Questa): runs a `.nes` file; test programs that report through the cartridge RAM stop the run with their text; `frame.png` |
 | `sim/fast_ram.v` | a plain memory instead of the SDRAM controller for long runs (`+define+FAST`) |
 | `sim/queue.sh` | runs a list of test programs (the free Questa licence allows one session at a time) |
+
+## Joysticks in the ESP32's screens
+On the 10CL025 board, while the browser (F12) or another ESP32 screen is open, all four
+joysticks move in it: the I/O board's two DB9 sticks and the pad board's two pads (`Extra_PCB_Pads_U7`). Up / Down
+move, Left / Right page, the button (on a Mega Drive pad A, C or Start) = Enter, a Mega Drive pad's B = Back
+(`../../LSpectrum/ep4_ce15/rtl/osd_joy.v`, `../../LNES/ep4_ce15/rtl/md_pads.v`). The browser opens with F12 only
+(user's choice); while it is closed the machine has its joysticks as before.

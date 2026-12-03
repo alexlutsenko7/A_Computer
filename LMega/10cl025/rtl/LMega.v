@@ -15,9 +15,12 @@
 /* Controls: */
 /* KEY0          reset everything (the ESP32 restarts; the game has to be loaded again) */
 /* Ctrl+Alt+Del  back to the machine menu, as KEY1 (when the keys are released) */
+/* Mode 2 s      a pad board pad's Mode held for 2 s: back to the machine menu (a shorter press goes to the game) */
 /* KEY1          back to the machine menu (reconfigures to the factory image) */
 /* joysticks     DB9-1 = pad 1, DB9-2 = pad 2: the four directions and the button = B */
 /* (ESP32 F4 menu, mode 1: the two swapped) */
+/* pad board     header U7 (Extra_PCB_Pads_U7): Mega Drive 3 / 6-button pads, pad 1 and pad 2, all */
+/* buttons (md_pads.v); a 6-button pad is one for the game too, a 3-button pad stays 3-button */
 /* keyboard      the buttons the joysticks do not have (nes_keyboard.v, shared with LNES): */
 /* pad 1: A = Z or left Ctrl, C = X or Space, Start = Enter, B also on Tab */
 /* pad 2: A = F, C = G, Start = T, B also on R;  Alt+F5 = the Reset button */
@@ -80,6 +83,12 @@ module LMega #(
     input  wire        JOY2_RIGHT_N,
     input  wire        JOY2_FIRE_N,
 
+/* pad board on header U7: {C, B, Right, Left, Down, Up} per pad, active low; the select lines */
+    input  wire [5:0]  PAD1_N,
+    input  wire [5:0]  PAD2_N,
+    output wire        PAD1_SEL,
+    output wire        PAD2_SEL,
+
 /* ESP32 Bluetooth audio (esp32/) */
 /* I2S bit clock from the ESP32 (master) */
     input  wire        BT_BCLK,
@@ -115,6 +124,9 @@ localparam [15:0] AUDIO_MID = 16'h8000;
 
 localparam integer CLK_HZ      = 53693182;
 localparam integer KBD_WAIT_MS = 1500;
+/* the Mode button in md_pads' button word; Mode held this long (2 s) = back to the machine menu */
+localparam integer P_MODE         = 11;
+localparam [31:0]  MODE_HOLD_CLKS = 2 * CLK_HZ;
 
 /* Clocks and resets */
 wire clk, clk_sd, clk_sdo, locked;
@@ -234,6 +246,9 @@ reg         k1_held = 1'b0;
 reg  [2:0]  cad_s = 3'd0;
 /* Ctrl+Alt+Del: the same request when the keys are released */
 reg         cad_held = 1'b0;
+/* a pad board pad's Mode held for 2 s (set in the clk domain below) and its synchroniser */
+reg         r_mode_menu = 1'b0;
+reg  [2:0]  mode_s = 3'd0;
 /* 2.7 s after configuration: LED on (shows the machine started) */
 reg  [25:0] up_cnt = 26'd0;
 always @(posedge ruclk)
@@ -259,8 +274,10 @@ begin
     begin
         cad_held <= 1'b1;
     end
-/* reconfigure when the key or the keys are released */
-    ru_reconfig <= ru_reconfig | (k1_held && k1_s[2]) | (cad_held && !cad_s[2]);
+/* Mode held for 2 s */
+    mode_s <= {mode_s[1:0], r_mode_menu};
+/* reconfigure when the key or the keys are released, or at once for Mode */
+    ru_reconfig <= ru_reconfig | (k1_held && k1_s[2]) | (cad_held && !cad_s[2]) | mode_s[2];
     if (!up_cnt[25])
     begin
         up_cnt <= up_cnt + 26'd1;
@@ -337,8 +354,65 @@ wire [4:0] stick1 = jm_s[0] ? ~j2 : ~j1;
 wire [4:0] stick2 = jm_s[0] ? ~j1 : ~j2;
 /* {Start, C, B, A, Up, Down, Left, Right}; the keyboard's {Start, Select, B, A} keys are */
 /* Start, B, A and C here */
-wire [7:0] pad1 = {k_btn1[3], k_btn1[0], stick1[4] | k_btn1[2], k_btn1[1], stick1[0], stick1[1], stick1[2], stick1[3]};
-wire [7:0] pad2 = {k_btn2[3], k_btn2[0], stick2[4] | k_btn2[2], k_btn2[1], stick2[0], stick2[1], stick2[2], stick2[3]};
+wire [7:0] kpad1 = {k_btn1[3], k_btn1[0], stick1[4] | k_btn1[2], k_btn1[1], stick1[0], stick1[1], stick1[2], stick1[3]};
+wire [7:0] kpad2 = {k_btn2[3], k_btn2[0], stick2[4] | k_btn2[2], k_btn2[1], stick2[0], stick2[1], stick2[2], stick2[3]};
+
+/* The pad board's pads: {Mode, X, Y, Z, Start, C, B, A, Up, Down, Left, Right}, active high, */
+/* swapped with the joysticks (F4 mode 1) */
+wire [11:0] u7_btn1, u7_btn2;
+wire        u7_six1, u7_six2, u7_md1, u7_md2;
+md_pads #(.CLK_HZ(CLK_HZ)) u_pads (
+    .clk    (clk),
+    .rst_n  (por_n),
+    .pad1_n (PAD1_N),
+    .pad2_n (PAD2_N),
+    .sel1   (PAD1_SEL),
+    .sel2   (PAD2_SEL),
+    .btn1   (u7_btn1),
+    .btn2   (u7_btn2),
+    .md1    (u7_md1),
+    .md2    (u7_md2),
+    .six1   (u7_six1),
+    .six2   (u7_six2)
+);
+/* Mode held for 2 s on either pad: back to the machine menu, as KEY1 (a shorter press is the game's) */
+reg  [31:0] r_mode_cnt = 32'd0;
+always @(posedge clk)
+begin
+/* the hold time counts while Mode is down */
+    if (!(u7_btn1[P_MODE] | u7_btn2[P_MODE]))
+    begin
+        r_mode_cnt <= 32'd0;
+    end
+    else if (r_mode_cnt != MODE_HOLD_CLKS)
+    begin
+        r_mode_cnt <= r_mode_cnt + 32'd1;
+    end
+/* held for 2 s: set until the FPGA reconfigures */
+    if (r_mode_cnt == MODE_HOLD_CLKS)
+    begin
+        r_mode_menu <= 1'b1;
+    end
+end
+/* all four joysticks as loader keys while the ESP32's screen is open (osd_joy.v) */
+wire [17:0] jkeys;
+osd_joy u_osdjoy (
+    .clk    (clk),
+    .osd_on (l_osd_on),
+    .joy1_n ({JOY1_FIRE_N, JOY1_RIGHT_N, JOY1_LEFT_N, JOY1_DOWN_N, JOY1_UP_N}),
+    .joy2_n ({JOY2_FIRE_N, JOY2_RIGHT_N, JOY2_LEFT_N, JOY2_DOWN_N, JOY2_UP_N}),
+    .pad1   (u7_btn1),
+    .pad2   (u7_btn2),
+    .md1    (u7_md1),
+    .md2    (u7_md2),
+    .keys   (jkeys)
+);
+/* each port: the pad board's pad together with the joystick and the keyboard */
+wire [11:0] pad1 = (jm_s[0] ? u7_btn2 : u7_btn1) | {4'd0, kpad1};
+wire [11:0] pad2 = (jm_s[0] ? u7_btn1 : u7_btn2) | {4'd0, kpad2};
+/* the port answers as a 6-button pad when the pad on it is one */
+wire        six1 = jm_s[0] ? u7_six2 : u7_six1;
+wire        six2 = jm_s[0] ? u7_six1 : u7_six2;
 
 /* The machine */
 wire [31:0] l_mctl, l_mclr;
@@ -432,6 +506,8 @@ md_system u_sys (
     .reset_btn  (k_reset),
     .pad1       (pad1),
     .pad2       (pad2),
+    .six1       (six1),
+    .six2       (six2),
     .mem_req    (mem_req),
     .mem_ack    (mem_ack),
     .mem_we     (mem_we),
@@ -640,7 +716,7 @@ reg [31:0] snap_rdata;
 tape_loader #(.BAUD_DIV(466), .CORE_ID(32'h4D44_0001)) u_tape (
     .clk         (clk),
     .rst_n       (rst_sd_n),
-    .keys        (lkeys),
+    .keys        (lkeys | jkeys),
     .keyraw      (kb_raw),
     .cen_tgl     (1'b0),
     .mic         (1'b0),

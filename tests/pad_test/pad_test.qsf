@@ -1,0 +1,38 @@
+# pad_test -- pad board on header U7 (Extra_PCB_Pads_U7), QMTECH 10CL025 core board; JTAG only, never in the flash
+set_global_assignment -name FAMILY "Cyclone 10 LP"
+set_global_assignment -name DEVICE 10CL025YU256I7G
+set_global_assignment -name TOP_LEVEL_ENTITY pad_test
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_global_assignment -name NUM_PARALLEL_PROCESSORS ALL
+set_global_assignment -name VERILOG_FILE rtl/pad_test.v
+set_global_assignment -name SDC_FILE pad_test.sdc
+
+# Every pin is 3.3 V; pins the design does not use stay inputs with a weak pull-up
+set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVTTL"
+set_global_assignment -name RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP "AS INPUT TRI-STATED WITH WEAK PULL-UP"
+
+# Core board
+set_location_assignment PIN_E2 -to CLOCK_50
+set_location_assignment PIN_N9 -to LEDR
+
+# Pad board (Extra_PCB_Pads_U7/README.md): bit 0 Up, 1 Down, 2 Left, 3 Right, 4 B, 5 C
+set_location_assignment PIN_D6  -to PAD1[0]
+set_location_assignment PIN_B5  -to PAD1[1]
+set_location_assignment PIN_B6  -to PAD1[2]
+set_location_assignment PIN_A6  -to PAD1[3]
+set_location_assignment PIN_A7  -to PAD1[4]
+set_location_assignment PIN_D8  -to PAD1[5]
+set_location_assignment PIN_C8  -to PAD1_SEL
+set_location_assignment PIN_C9  -to PAD2_SEL
+set_location_assignment PIN_D9  -to PAD2[0]
+set_location_assignment PIN_F9  -to PAD2[1]
+set_location_assignment PIN_E9  -to PAD2[2]
+set_location_assignment PIN_E10 -to PAD2[3]
+set_location_assignment PIN_E11 -to PAD2[4]
+set_location_assignment PIN_B10 -to PAD2[5]
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to PAD1[*]
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to PAD2[*]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to PAD1_SEL
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to PAD2_SEL
+
+set_global_assignment -name LAST_QUARTUS_VERSION "25.1std.0 Lite Edition"

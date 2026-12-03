@@ -12,7 +12,8 @@
 /* which cannot be started, where no machine is installed. */
 /* */
 /* Keys: Up / Down (cursor and keypad 8 / 2), Enter / keypad Enter = start, */
-/* 1 .. N (also keypad) = start that machine; joysticks: up / down / fire. */
+/* 1 .. N (also keypad) = start that machine; joysticks: up / down / fire (10CL025: also the pad */
+/* board's two pads, md_pads.v; all four move in the ESP32's screens too, osd_joy.v). */
 /* After a machine returned, the cursor is on that machine. */
 /* */
 /* Clocks: CLOCK_50 (keyboard, menu), vga_pll c0 = 25.208 MHz (video), */
@@ -62,6 +63,18 @@ module AMenu #(
     input  wire       JOY2_UP_N,
     input  wire       JOY2_DOWN_N,
     input  wire       JOY2_FIRE_N,
+`ifdef CYCLONE10LP
+/* 10CL025: left / right of the joysticks (pages in the ESP32's screens) */
+    input  wire       JOY1_LEFT_N,
+    input  wire       JOY1_RIGHT_N,
+    input  wire       JOY2_LEFT_N,
+    input  wire       JOY2_RIGHT_N,
+/* pad board on header U7: {C, B, Right, Left, Down, Up} per pad, active low; the select lines */
+    input  wire [5:0] PAD1_N,
+    input  wire [5:0] PAD2_N,
+    output wire       PAD1_SEL,
+    output wire       PAD2_SEL,
+`endif
 
     input  wire       ESP_SCK,
     input  wire       ESP_MOSI,
@@ -225,11 +238,43 @@ begin
     end
 end
 
-/* the joysticks: fire, down, up of either one, synchronised */
+/* 10CL025: the pad board's pads (a Mega Drive pad: A, C or Start = fire; another joystick: pin 6) */
+`ifdef CYCLONE10LP
+wire [11:0] u7_btn1, u7_btn2;
+wire        u7_md1, u7_md2;
+md_pads #(.CLK_HZ(50000000)) u_pads (
+    .clk    (CLOCK_50),
+    .rst_n  (rst_n),
+    .pad1_n (PAD1_N),
+    .pad2_n (PAD2_N),
+    .sel1   (PAD1_SEL),
+    .sel2   (PAD2_SEL),
+    .btn1   (u7_btn1),
+    .btn2   (u7_btn2),
+    .md1    (u7_md1),
+    .md2    (u7_md2),
+    .six1   (),
+    .six2   ()
+);
+/* up and down of either pad (bits 3 / 2 of a pad word) */
+wire u7_up   = u7_btn1[3] | u7_btn2[3];
+wire u7_down = u7_btn1[2] | u7_btn2[2];
+/* fire of either pad */
+wire u7_fire = (u7_md1 ? (u7_btn1[4] | u7_btn1[6] | u7_btn1[7]) : u7_btn1[5]) |
+               (u7_md2 ? (u7_btn2[4] | u7_btn2[6] | u7_btn2[7]) : u7_btn2[5]);
+`else
+wire u7_up   = 1'b0;
+wire u7_down = 1'b0;
+/* the EP4CE15 board has no pad board */
+wire u7_fire = 1'b0;
+`endif
+
+/* the joysticks: fire, down, up of any one, synchronised */
 reg  [2:0] j_s1, j_s;
 always @(posedge CLOCK_50)
 begin
-    j_s1 <= {~JOY1_FIRE_N | ~JOY2_FIRE_N, ~JOY1_DOWN_N | ~JOY2_DOWN_N, ~JOY1_UP_N | ~JOY2_UP_N};
+    j_s1 <= {~JOY1_FIRE_N | ~JOY2_FIRE_N | u7_fire, ~JOY1_DOWN_N | ~JOY2_DOWN_N | u7_down,
+             ~JOY1_UP_N | ~JOY2_UP_N | u7_up};
 /* second stage */
     j_s  <= j_s1;
 end
@@ -302,6 +347,24 @@ wire       l_osd_on;
 reg  [1:0] osd_ls;
 always @(posedge CLOCK_50) osd_ls <= {osd_ls[0], l_osd_on};
 wire osd_lock = osd_ls[1];
+
+/* 10CL025: all four joysticks as loader keys while the ESP32's screen is open (osd_joy.v) */
+`ifdef CYCLONE10LP
+wire [17:0] jkeys;
+osd_joy u_osdjoy (
+    .clk    (CLOCK_50),
+    .osd_on (l_osd_on),
+    .joy1_n ({JOY1_FIRE_N, JOY1_RIGHT_N, JOY1_LEFT_N, JOY1_DOWN_N, JOY1_UP_N}),
+    .joy2_n ({JOY2_FIRE_N, JOY2_RIGHT_N, JOY2_LEFT_N, JOY2_DOWN_N, JOY2_UP_N}),
+    .pad1   (u7_btn1),
+    .pad2   (u7_btn2),
+    .md1    (u7_md1),
+    .md2    (u7_md2),
+    .keys   (jkeys)
+);
+`else
+wire [17:0] jkeys = 18'd0;
+`endif
 
 /* menu_names below: a machine is installed in position i (static once the names are read) */
 wire [N_MACHINES-1:0] nm_valid;
@@ -429,7 +492,7 @@ wire       nm_reload;
 tape_loader #(.BAUD_DIV(651), .CORE_ID(32'h4D4E_0003), .FL_HALF(2), .FLS(1)) u_tl (
     .clk         (mclk),
     .rst_n       (mrst_n),
-    .keys        (lkeys),
+    .keys        (lkeys | jkeys),
     .keyraw      (kb_raw),
     .cen_tgl     (1'b0),
     .mic         (1'b0),

@@ -116,3 +116,10 @@ The two DB9 ports are stick 0 (DB9-1) and stick 1 (DB9-2). The F4 menu can swap 
 | `ref/` | local only (not in the repository): Altirra Hardware Reference Manual (PDF + text; free download from virtualdub.org / Altirra), AltirraOS / Altirra BASIC sources as published in atari800 |
 | `roms/` | `altirraos_xl.rom`, `altirra_basic.rom`, `atarirom.hex`, licence notes |
 | `syn_check/` | synthesis-only project from the first skeleton (size check) |
+
+## Joysticks in the ESP32's screens
+On the 10CL025 board, while the browser (F12) or another ESP32 screen is open, all four
+joysticks move in it: the I/O board's two DB9 sticks and the pad board's two pads (`Extra_PCB_Pads_U7`). Up / Down
+move, Left / Right page, the button (on a Mega Drive pad A, C or Start) = Enter, a Mega Drive pad's B = Back
+(`../../LSpectrum/ep4_ce15/rtl/osd_joy.v`, `../../LNES/ep4_ce15/rtl/md_pads.v`). The browser opens with F12 only
+(user's choice); while it is closed the machine has its joysticks as before.

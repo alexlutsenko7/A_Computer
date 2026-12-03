@@ -46,12 +46,19 @@ on plane A, RAM check); result in `../../docs/PLAN.md`.
   newest complete one. The screen side reads the SDRAM in runs of 8 words; for that LMega has its own
   copy of the SDRAM controller, `rtl/md_sdram.v` (the shared one must not change: the other machines' images).
 - **Sound:** FM and PSG mixed to one channel.
-- **Not done:** 6-button pads, games larger than 4 MB (bank switching), serial EEPROM saves, cartridge
+- **Not done:** games larger than 4 MB (bank switching), serial EEPROM saves, cartridge
   processors (Virtua Racing), the interlaced double-resolution mode's field offset, Master System mode, snapshots.
 
 ## Controllers
 
-The joystick gives the four directions and one button (B); the other buttons are keys.
+**Pad board on header U7** (`Extra_PCB_Pads_U7/`): real Mega Drive pads, all buttons. `md_pads.v` (in
+`LNES/ep4_ce15/rtl/`, shared) runs a pad's select cycle every 5 ms and decodes it; a port answers the game as a
+6-button pad (select edges counted, 1.5 ms timeout, `md_system.sv`) when a 6-button pad is plugged in, else as a
+3-button pad. The pad board's pads, the I/O board's joysticks and the keys all act together on the same port.
+A 6-button pad's **Mode held for 2 s** = back to the machine menu (as KEY1 / Ctrl+Alt+Del); a shorter press goes to
+the game as Mode.
+
+The I/O board's joystick gives the four directions and one button (B); the other buttons are keys.
 
 | Button | Pad 1 | Pad 2 |
 |---|---|---|
@@ -61,7 +68,7 @@ The joystick gives the four directions and one button (B); the other buttons are
 | C | `X` or Space | `G` |
 | Start | Enter | `T` |
 
-F4 opens the joystick menu: which DB9 port is pad 1.
+F4 opens the joystick menu: which DB9 port is pad 1 (swaps the pad board's two sockets as well).
 
 ## Keys
 
@@ -100,3 +107,10 @@ theirs.
 | `rtl/genesis/` | the VDP (unchanged copy), `SOURCE.md` |
 | `sim/run_sim.sh`, `sim/tb_md.sv`, `sim/mk_testrom.py` | smoke test (Questa): a small 68000 test cartridge |
 | `sim/run_video_sim.sh [+define+INTERLACE]`, `sim/run_fb_sim.sh` | the video output alone (also with an interlaced VDP's delayed vertical sync), and the frame buffer mode with the SDRAM model, against a made-up VDP timing |
+
+## Joysticks in the ESP32's screens
+On the 10CL025 board, while the browser (F12) or another ESP32 screen is open, all four
+joysticks move in it: the I/O board's two DB9 sticks and the pad board's two pads (`Extra_PCB_Pads_U7`). Up / Down
+move, Left / Right page, the button (on a Mega Drive pad A, C or Start) = Enter, a Mega Drive pad's B = Back
+(`../../LSpectrum/ep4_ce15/rtl/osd_joy.v`, `../../LNES/ep4_ce15/rtl/md_pads.v`). The browser opens with F12 only
+(user's choice); while it is closed the machine has its joysticks as before.

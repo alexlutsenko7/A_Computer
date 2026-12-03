@@ -24,8 +24,9 @@ SD card, and **F12** installs one of them in place of any of the three (see "Mac
 ```
 
 - **Keys:** Up/Down (also keypad 8/2) moves the cursor, and Enter or keypad Enter starts the machine.
-  A digit 1..3 (also on the keypad) starts that machine at once. On either joystick, up/down moves and
-  fire starts. Keys already held at power-up are ignored. A position without a machine shows "(empty)"
+  A digit 1..3 (also on the keypad) starts that machine at once. On any joystick (10CL025: also the pad
+  board's two pads, `Extra_PCB_Pads_U7`), up/down moves and fire starts (on a Mega Drive pad A, C or Start). In
+  the ESP32's screens (F12 install, F3, F4) all four joysticks move too: Left / Right page, B = Back (`osd_joy.v`). Keys already held at power-up are ignored. A position without a machine shows "(empty)"
   and cannot be started.
 - **If a machine cannot start** (image missing or damaged), the FPGA falls back to the menu. The cursor
   is then on that machine, a red line says "Could not start", and the LED blinks.

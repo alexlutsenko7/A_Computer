@@ -78,6 +78,10 @@ for e in os.listdir(DST):
                 shutil.rmtree(q) if os.path.isdir(q) and not os.path.islink(q) else os.remove(q)
     else:
         os.remove(p)
+# the book, free since 2026-11-23 (user): the PDF alone, in the repository's root; its sources stay out
+BOOK = os.path.join(ROOT, 'Book', 'Book.pdf')
+if os.path.exists(BOOK):
+    shutil.copy2(BOOK, os.path.join(DST, 'Book.pdf'))
 n = size = 0
 for t in TOP:
     src = os.path.join(ROOT, t)

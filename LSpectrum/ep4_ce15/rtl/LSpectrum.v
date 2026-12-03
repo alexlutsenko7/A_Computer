@@ -78,6 +78,14 @@ module LSpectrum #(
     input  wire        JOY2_RIGHT_N,
     input  wire        JOY2_FIRE_N,
 
+`ifdef CYCLONE10LP
+/* pad board on header U7 (10CL025): {C, B, Right, Left, Down, Up} per pad, active low; the select lines */
+    input  wire [5:0]  PAD1_N,
+    input  wire [5:0]  PAD2_N,
+    output wire        PAD1_SEL,
+    output wire        PAD2_SEL,
+`endif
+
 /* ESP32 Bluetooth audio (esp32/) */
 /* I2S bit clock from the ESP32 (master) */
     input  wire        BT_BCLK,
@@ -416,6 +424,13 @@ zx_system u_sys (
 /* joystick mode (Kempston / Cursor / Sinclair) in zx_system, F4 menu */
     .joy1_n       ({JOY1_FIRE_N, JOY1_UP_N, JOY1_DOWN_N, JOY1_LEFT_N, JOY1_RIGHT_N}),
     .joy2_n       ({JOY2_FIRE_N, JOY2_UP_N, JOY2_DOWN_N, JOY2_LEFT_N, JOY2_RIGHT_N}),
+`ifdef CYCLONE10LP
+/* the pad board (10CL025): only for the ESP32's screens */
+    .pad1_n       (PAD1_N),
+    .pad2_n       (PAD2_N),
+    .pad1_sel     (PAD1_SEL),
+    .pad2_sel     (PAD2_SEL),
+`endif
     .sd_cke       (DRAM_CKE),
     .sd_cs_n      (DRAM_CS_N),
     .sd_ras_n     (DRAM_RAS_N),

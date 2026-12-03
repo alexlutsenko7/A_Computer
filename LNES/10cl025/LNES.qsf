@@ -240,3 +240,25 @@ set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to ESP_MISO
 # flash_if.v: the Cyclone 10 LP variant of the active-serial block
 set_global_assignment -name VERILOG_MACRO "CYCLONE10LP=1"
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to KEY1
+
+# from LNES.extra.qsf
+# Pad board on header U7 (Extra_PCB_Pads_U7/README.md; 10CL025 only): bit 0 Up, 1 Down, 2 Left, 3 Right, 4 B, 5 C
+set_global_assignment -name VERILOG_FILE ../ep4_ce15/rtl/md_pads.v
+set_global_assignment -name VERILOG_FILE ../../LSpectrum/ep4_ce15/rtl/osd_joy.v
+set_global_assignment -name SDC_FILE pads.sdc
+set_location_assignment PIN_D6  -to PAD1_N[0]
+set_location_assignment PIN_B5  -to PAD1_N[1]
+set_location_assignment PIN_B6  -to PAD1_N[2]
+set_location_assignment PIN_A6  -to PAD1_N[3]
+set_location_assignment PIN_A7  -to PAD1_N[4]
+set_location_assignment PIN_D8  -to PAD1_N[5]
+set_location_assignment PIN_C8  -to PAD1_SEL
+set_location_assignment PIN_C9  -to PAD2_SEL
+set_location_assignment PIN_D9  -to PAD2_N[0]
+set_location_assignment PIN_F9  -to PAD2_N[1]
+set_location_assignment PIN_E9  -to PAD2_N[2]
+set_location_assignment PIN_E10 -to PAD2_N[3]
+set_location_assignment PIN_E11 -to PAD2_N[4]
+set_location_assignment PIN_B10 -to PAD2_N[5]
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to PAD1_N[*]
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to PAD2_N[*]

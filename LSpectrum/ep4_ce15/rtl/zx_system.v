@@ -42,6 +42,13 @@ module zx_system #(
     input  wire [4:0]  joy1_n,
 /* DB9-2 */
     input  wire [4:0]  joy2_n,
+`ifdef CYCLONE10LP
+/* pad board on header U7 (10CL025): {C, B, Right, Left, Down, Up} per pad, active low; the select lines */
+    input  wire [5:0]  pad1_n,
+    input  wire [5:0]  pad2_n,
+    output wire        pad1_sel,
+    output wire        pad2_sel,
+`endif
 
 /* SDRAM pins (the top level does the DQ tri-state) */
     output wire        sd_cke,
@@ -184,6 +191,43 @@ zx_keyboard #(.CLK_HZ(CLK_MHZ * HZ_PER_MHZ)) u_kbd (
     .seen   (kb_seen),
     .raw    (kb_raw)
 );
+
+/* 10CL025: the four joysticks (DB9 1 / 2, pad board 1 / 2) move in the ESP32's screens (osd_joy.v) */
+`ifdef CYCLONE10LP
+wire [11:0] u7_btn1, u7_btn2;
+wire        u7_md1, u7_md2;
+wire [17:0] osd_keys;
+/* the pad board's pads */
+md_pads #(.CLK_HZ(CLK_MHZ * HZ_PER_MHZ)) u_pads (
+    .clk    (clk),
+    .rst_n  (por_n),
+    .pad1_n (pad1_n),
+    .pad2_n (pad2_n),
+    .sel1   (pad1_sel),
+    .sel2   (pad2_sel),
+    .btn1   (u7_btn1),
+    .btn2   (u7_btn2),
+    .md1    (u7_md1),
+    .md2    (u7_md2),
+    .six1   (),
+    .six2   ()
+);
+/* all four as loader keys while the OSD is open */
+osd_joy u_osdjoy (
+    .clk    (clk),
+    .osd_on (l_osd_on),
+    .joy1_n ({joy1_n[4], joy1_n[0], joy1_n[1], joy1_n[2], joy1_n[3]}),
+    .joy2_n ({joy2_n[4], joy2_n[0], joy2_n[1], joy2_n[2], joy2_n[3]}),
+    .pad1   (u7_btn1),
+    .pad2   (u7_btn2),
+    .md1    (u7_md1),
+    .md2    (u7_md2),
+    .keys   (osd_keys)
+);
+`else
+/* the EP4CE15 board: the keyboard alone */
+wire [17:0] osd_keys = 18'd0;
+`endif
 
 /* power-up: wait for the keyboard (first packet) or KBD_WAIT_MS before the CPU starts */
 localparam integer KBD_WAIT = KBD_WAIT_MS * CLK_MHZ * 1000;
@@ -421,7 +465,7 @@ wire [7:0] osd_data;
 tape_loader u_tape (
     .clk        (clk56),
     .rst_n      (rst56_n),
-    .keys       (lkeys),
+    .keys       (lkeys | osd_keys),
     .keyraw     (kb_raw),
     .cen_tgl    (cen_tgl),
     .mic        (mic),

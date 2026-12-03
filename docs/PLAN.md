@@ -1965,3 +1965,57 @@ fuses out and asked for one select chip). It lies under the core board's U7 edge
 as the I/O board lies under the U8 edge. Routed with FreeRouting, rules check without errors. Pins: its README.
 Gerbers made; the user ordered bare boards and the parts separately and assembles them by hand.
 Not done: the pad reader in the machines, the pin entries in `tools/mk_10cl025_qsf.py`, the case.
+
+## 2026-12-02: pad board on U7 on hardware; LMega and LNES read it
+
+- The user built and mounted `Extra_PCB_Pads_U7`. `tests/pad_test/` (JTAG-only image + `pad.tcl`: `sel 0|1`, `watch N`)
+  on the 10CL025: header row order as in the README, all 12 lines, select through U3; both of the user's pads read as
+  6-button pads, every button seen except Mode (the user found it later on the side of the pad: to test). LED of the test = the lines in the resting state
+  (A, Start, X, Y, Z do not show there).
+- `LNES/ep4_ce15/rtl/md_pads.v` (shared): select cycle every 5 ms (8 phases of 10 us), 12 buttons + "Mega Drive pad" +
+  "6-button" per socket; anything else in a socket: directions, pin 6 = B, pin 9 = C.
+- LMega: ports PAD1_N / PAD2_N / PAD1_SEL / PAD2_SEL (qsf, sdc); `md_system.sv` pads are 12 bits and answer as a
+  6-button pad (select edges counted 0-7, 1.5 ms timeout) when the pad on that port is one. 17,876 LEs, timing clean.
+- LNES: the same ports under `ifdef CYCLONE10LP` (EP4CE15 source unchanged in effect, not rebuilt: frozen);
+  `LNES/10cl025/LNES.extra.qsf` + `pads.sdc` (mk_10cl025_qsf.py appends it; the other five generated .qsf are
+  byte-identical). Mapping: C / Z = A, B / Y = B, A / X = Select, Start. 7,118 LEs, timing clean.
+- Both: F4 swap applies to the pad board too. Machine files remade; `tmp/L_Spectrum_NES_Mega_10cl025.jic`
+  (menu + LSpectrum, LNES, LMega) programmed into the 10CL025 flash; product L.jic remade (unchanged set).
+- Not done: user's test in games; the docx manuals / book do not mention the pad board.
+
+## 2026-12-02 (night): all four joysticks in the machine menu and the ESP32's screens
+
+User: "make main menu items selectable with all 4 joysticks simultaneously as well as navigation thru all file loading
+with all 4; the machines use whatever they use now". Opening the browser: **F12 only** (user's choice over a pad
+combination or an extra button on U7 pin 7).
+- `LSpectrum/ep4_ce15/rtl/osd_joy.v` (new, shared): the two DB9 sticks + the two pad board pads (md_pads) as loader keys
+  (lkeys bits 1-5, 9: Up, Down, Left = page up, Right = page down, Enter, Back) **only while the OSD is on**; ORed into
+  the tape loader's `keys` in every 10CL025 machine. Enter = DB9 button / Mega Drive pad A, C, Start / another stick's
+  pin 6; Back = Mega Drive pad B / another stick's pin 9. The ESP32 firmware is unchanged (with the browser closed it
+  ignores those six bits).
+- AMenu: the pads move and start in the menu as the DB9 sticks; JOY1/2_LEFT/RIGHT pins added (AMenu.extra.qsf).
+- Every 10CL025 machine got the pad board pins: `<machine>/10cl025/<rev>.extra.qsf` + `pads.sdc` for the generated
+  projects (AMenu, LSpectrum, L64, LTari, LTari800, LNES), by hand in LMega.qsf and LNext.qsf / .sdc. The tops'
+  new ports are under `ifdef CYCLONE10LP` (in zx_system.v / c64_system.v for LSpectrum / L64). The user then said
+  "drop the ep4ce15 forever": no more EP4CE15 compatibility in new code; nothing deleted (asked).
+- Simulation `tests/pad_test/sim/run_sim.sh` (md_pads + osd_joy against a 6-button pad with timeout, a 3-button pad,
+  an Atari-style stick, the DB9 sticks): ALL PASS.
+- Builds, all timing-clean and fully constrained (AMenu's 8 flash-block pins as before): AMenu 13,284 LEs,
+  LSpectrum 7,993, L64 15,447, LTari 7,215, LTari800 7,186, LNES 7,116, LMega 17,933, LNext 18,991 (77 %, seed 2,
+  worst +0.092 ns).
+- L.jic, LUPDATE.BIN (label "L 2026-12-02") and all 10CL025 machine files remade; `tmp/L_Spectrum_NES_Mega_10cl025.jic`
+  (menu + LSpectrum, LNES, LMega) remade and programmed into the 10CL025 flash (verified); the menu started over JTAG:
+  the ESP32 sees core 4D4E0003; the FTP screen opened from the console stayed open with nobody at the pads (no
+  phantom keys) and closed cleanly. The FTP screen could not join the saved Wi-Fi network ("reason 3"); not looked into.
+- Not done: the user's test with the pads; manuals (9 languages) / Build_and_Install do not mention the pad board or
+  joystick navigation; github/ not rebuilt.
+
+## 2026-12-03: Mode held 2 s = back to the machine menu (LNES, LMega)
+
+User: "holding Mode for 2 seconds on the NES and Sega at any time" returns to the machine menu; then "pass the short
+Mode pressing to the Mega" (an exception to one function per key, the user's decision).
+- `LNES.v` / `LMega.v`: Mode of either pad board pad (md_pads bit 11, only a 6-button pad has it) counted in the clk
+  domain; at 2 s `r_mode_menu` is set, synchronised into the remote update block's clock and ORed into `ru_reconfig`
+  at once (no wait for the release). LMega still passes Mode to the game (it sees it pressed during the hold too).
+- Builds timing-clean: LNES 7,138 LEs (worst +0.138 ns), LMega 17,995 LEs (worst +0.091 ns). Machine files + L.jic
+  remade (label "L 2026-12-03"), `tmp/L_Spectrum_NES_Mega_10cl025.jic` remade. Not simulated; not on hardware yet.

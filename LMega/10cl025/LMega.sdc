@@ -40,6 +40,9 @@ set_clock_groups -asynchronous \
 # Board I/O: asynchronous or not timing-critical
 #------------------------------------------------------------------------------
 set_false_path -from [get_ports {RESET_N KEY1 KB_IN KB_OUT JOY1_* JOY2_* BT_BCLK BT_LRCK BT_RX}]
+# the pad board on U7: lines through two flip-flops, select changes every 10 us
+set_false_path -from [get_ports {PAD1_N[*] PAD2_N[*]}]
+set_false_path -to   [get_ports {PAD1_SEL PAD2_SEL}]
 set_false_path -from [get_ports {ESP_SCK ESP_MOSI ESP_CS_N}]
 set_false_path -to   [get_ports {ESP_MISO ESP_IRQ}]
 set_false_path -to   [get_ports {VGA_R[*] VGA_G[*] VGA_B[*] VGA_HS VGA_VS AUDIO_AY AUDIO_BEEP BT_DATA BT_TX LEDR}]

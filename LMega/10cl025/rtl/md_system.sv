@@ -22,7 +22,8 @@
 /* Video RAM ports: the VDP's own (vram_* 16 bits read / write, vram32_* 32 bits read). */
 /* */
 /* cart_on = 0 holds everything in reset (no cartridge, or one is being loaded). */
-/* Controllers (3-button pads): pad1 / pad2 = {Start, C, B, A, Up, Down, Left, Right}, 1 = pressed. */
+/* Controllers: pad1 / pad2 = {Mode, X, Y, Z, Start, C, B, A, Up, Down, Left, Right}, 1 = pressed; */
+/* six1 / six2 = the port answers as a 6-button pad (else 3-button: Mode X Y Z unused). */
 `default_nettype none
 
 module md_system (
@@ -38,8 +39,10 @@ module md_system (
 /* the Reset button */
     input  wire        reset_btn,
 
-    input  wire [7:0]  pad1,
-    input  wire [7:0]  pad2,
+    input  wire [11:0] pad1,
+    input  wire [11:0] pad2,
+    input  wire        six1,
+    input  wire        six2,
 
 /* memory port */
     output reg         mem_req,
@@ -143,6 +146,12 @@ localparam [3:0] IO_CTRL2 = 4'd5;
 localparam [3:0] IO_CTRL3 = 4'd6;
 /* a port's pins after reset */
 localparam [7:0] IO_DATA_RESET = 8'h7F;
+/* 6-button pad: select edges counted (0-7), the count starts again after 1.5 ms without an edge */
+localparam [16:0] PAD6_TIMEOUT = 17'd80540;
+/* the select edges after which the pad shows its special answers */
+localparam [2:0]  PAD6_LOW3   = 3'd5;
+localparam [2:0]  PAD6_HIGH4  = 3'd6;
+localparam [2:0]  PAD6_LOW4   = 3'd7;
 /* the first 64 KB of the cartridge RAM's area; address bits of the Z80's 8 KB RAM */
 localparam [7:0] PAGE_SRAM = 8'h20;
 localparam integer ZRAM_BITS = 13;
@@ -791,10 +800,13 @@ jt89 u_psg (
     .ready  ()
 );
 
-/* ---- controller ports: two 3-button pads ---- */
+/* ---- controller ports: two 3 / 6-button pads ---- */
 /* Registers at $A10001-$A1000D (odd bytes): version, the data of the three ports, their direction */
 /* bits. A pad answers by its select line (bit 6 of the port, driven by the game): high = */
 /* {C, B, Right, Left, Down, Up}, low = {Start, A, 0, 0, Down, Up}, all active low. */
+/* A 6-button pad counts the select edges: after the third low it answers {Start, A, 0, 0, 0, 0}, */
+/* at the fourth high {C, B, Mode, X, Y, Z}, at the fourth low {Start, A, 1, 1, 1, 1}; 1.5 ms */
+/* without an edge start the count again. */
 reg  [7:0] io_dat1, io_dat2, io_dat3, io_ctl1, io_ctl2, io_ctl3;
 reg  [7:0] io_q;
 reg        io_ack_n;
@@ -803,14 +815,86 @@ assign io_do      = io_q;
 assign io_dtack_n = io_ack_n;
 assign hl         = 1'b1;
 
-/* what a pad drives for a level of its select line; pad = {Start, C, B, A, Up, Down, Left, Right} */
-function [7:0] pad_out(input [7:0] pad, input th);
-    pad_out = th ? {1'b0, 1'b1, !pad[6], !pad[5], !pad[0], !pad[1], !pad[2], !pad[3]} :
-                   {1'b0, 1'b0, !pad[7], !pad[4], 2'b00, !pad[2], !pad[3]};
+/* what a pad drives for a level of its select line and its edge count; */
+/* pad = {Mode, X, Y, Z, Start, C, B, A, Up, Down, Left, Right} */
+function [7:0] pad_out(input [11:0] pad, input th, input six, input [2:0] cnt);
+    begin
+        if (th && six && (cnt == PAD6_HIGH4))
+        begin
+            pad_out = {1'b0, 1'b1, !pad[6], !pad[5], !pad[11], !pad[10], !pad[9], !pad[8]};
+        end
+        else if (th)
+        begin
+            pad_out = {1'b0, 1'b1, !pad[6], !pad[5], !pad[0], !pad[1], !pad[2], !pad[3]};
+        end
+/* select low: the third low of a 6-button pad has all four directions low, the fourth all high */
+        else if (six && (cnt == PAD6_LOW3))
+        begin
+            pad_out = {1'b0, 1'b0, !pad[7], !pad[4], 4'b0000};
+        end
+        else if (six && (cnt == PAD6_LOW4))
+        begin
+            pad_out = {1'b0, 1'b0, !pad[7], !pad[4], 4'b1111};
+        end
+/* an ordinary low */
+        else
+        begin
+            pad_out = {1'b0, 1'b0, !pad[7], !pad[4], 2'b00, !pad[2], !pad[3]};
+        end
+    end
 endfunction
 /* the select line: the game's level when the pin is an output, else pulled high */
 wire       th1 = !io_ctl1[6] || io_dat1[6];
 wire       th2 = !io_ctl2[6] || io_dat2[6];
+/* the select lines one clock ago, the edge counts and the time since the last edge */
+reg        th1_d, th2_d;
+reg  [2:0] th1_n, th2_n;
+reg [16:0] th1_t, th2_t;
+
+/* a 6-button pad counts the edges of its select line */
+always @(posedge mclk)
+begin
+    th1_d <= th1;
+    th2_d <= th2;
+/* port 1: an edge counts, a long quiet time starts again */
+    if (hard_reset)
+    begin
+        th1_n <= 3'd0;
+        th1_t <= 17'd0;
+    end
+    else if (th1 != th1_d)
+    begin
+        th1_n <= th1_n + 1'b1;
+        th1_t <= 17'd0;
+    end
+    else if (th1_t == PAD6_TIMEOUT)
+    begin
+        th1_n <= 3'd0;
+    end
+    else
+    begin
+        th1_t <= th1_t + 1'b1;
+    end
+/* port 2 the same */
+    if (hard_reset)
+    begin
+        th2_n <= 3'd0;
+        th2_t <= 17'd0;
+    end
+    else if (th2 != th2_d)
+    begin
+        th2_n <= th2_n + 1'b1;
+        th2_t <= 17'd0;
+    end
+    else if (th2_t == PAD6_TIMEOUT)
+    begin
+        th2_n <= 3'd0;
+    end
+    else
+    begin
+        th2_t <= th2_t + 1'b1;
+    end
+end
 
 always @(posedge mclk)
 /* at reset: all pins inputs */
@@ -856,9 +940,9 @@ always @(posedge mclk)
 /* output pins read their register, input pins the pad */
             case (mbus_a[4:1])
                 4'd0:     io_q <= {overseas, pal, 1'b1, 5'd0};
-                IO_DATA1: io_q <= (io_ctl1 & io_dat1) | (~io_ctl1 & pad_out(pad1, th1));
+                IO_DATA1: io_q <= (io_ctl1 & io_dat1) | (~io_ctl1 & pad_out(pad1, th1, six1, th1_n));
 /* the second port */
-                IO_DATA2: io_q <= (io_ctl2 & io_dat2) | (~io_ctl2 & pad_out(pad2, th2));
+                IO_DATA2: io_q <= (io_ctl2 & io_dat2) | (~io_ctl2 & pad_out(pad2, th2, six2, th2_n));
                 IO_DATA3: io_q <= io_dat3 | ~io_ctl3;
                 IO_CTRL1: io_q <= io_ctl1;
 /* the second port's */

@@ -197,3 +197,10 @@ cd ../../AMenu/10cl025 && python3 ../ep4_ce15/tools/mk_flash.py     # output_fil
 | `rtl/next_pll.v`, `rtl/next_pll2.v` | the two PLLs |
 | `rtl/next_sprites.vhd`, `rtl/next_bootrom.vhd`, `rtl/next_bootrom_*.mif` | made by `tools/mk_c10_files.py` from the files in `ZXNEXT/` |
 | `sim/run_kbd_sim.sh`, `sim/run_video_sim.sh`, `sim/run_loader_sim.sh` (+ `tb_next_keyboard.sv`, `tb_next_video.sv`, `tb_next_loader.sv`) | the keyboard test, the video output test, the loader's two memories |
+
+## Joysticks in the ESP32's screens
+On the 10CL025 board, while the browser (F12) or another ESP32 screen is open, all four
+joysticks move in it: the I/O board's two DB9 sticks and the pad board's two pads (`Extra_PCB_Pads_U7`). Up / Down
+move, Left / Right page, the button (on a Mega Drive pad A, C or Start) = Enter, a Mega Drive pad's B = Back
+(`../../LSpectrum/ep4_ce15/rtl/osd_joy.v`, `../../LNES/ep4_ce15/rtl/md_pads.v`). The browser opens with F12 only
+(user's choice); while it is closed the machine has its joysticks as before.

@@ -82,6 +82,14 @@ module LTari #(
     input  wire        JOY2_RIGHT_N,
     input  wire        JOY2_FIRE_N,
 
+`ifdef CYCLONE10LP
+/* pad board on header U7 (10CL025): {C, B, Right, Left, Down, Up} per pad, active low; the select lines */
+    input  wire [5:0]  PAD1_N,
+    input  wire [5:0]  PAD2_N,
+    output wire        PAD1_SEL,
+    output wire        PAD2_SEL,
+`endif
+
 /* ESP32 Bluetooth audio (esp32/) */
 /* I2S bit clock from the ESP32 (master) */
     input  wire        BT_BCLK,
@@ -439,6 +447,43 @@ atari_keyboard #(.CLK_HZ(CLK_HZ)) u_kbd (
     .raw       (kb_raw)
 );
 
+/* 10CL025: the four joysticks (DB9 1 / 2, pad board 1 / 2) move in the ESP32's screens (osd_joy.v) */
+`ifdef CYCLONE10LP
+wire [11:0] u7_btn1, u7_btn2;
+wire        u7_md1, u7_md2;
+wire [17:0] jkeys;
+/* the pad board's pads */
+md_pads #(.CLK_HZ(CLK_HZ)) u_pads (
+    .clk    (clk),
+    .rst_n  (por_n),
+    .pad1_n (PAD1_N),
+    .pad2_n (PAD2_N),
+    .sel1   (PAD1_SEL),
+    .sel2   (PAD2_SEL),
+    .btn1   (u7_btn1),
+    .btn2   (u7_btn2),
+    .md1    (u7_md1),
+    .md2    (u7_md2),
+    .six1   (),
+    .six2   ()
+);
+/* all four as loader keys while the OSD is open */
+osd_joy u_osdjoy (
+    .clk    (clk),
+    .osd_on (l_osd_on),
+    .joy1_n ({JOY1_FIRE_N, JOY1_RIGHT_N, JOY1_LEFT_N, JOY1_DOWN_N, JOY1_UP_N}),
+    .joy2_n ({JOY2_FIRE_N, JOY2_RIGHT_N, JOY2_LEFT_N, JOY2_DOWN_N, JOY2_UP_N}),
+    .pad1   (u7_btn1),
+    .pad2   (u7_btn2),
+    .md1    (u7_md1),
+    .md2    (u7_md2),
+    .keys   (jkeys)
+);
+`else
+/* the EP4CE15 board: the keyboard alone */
+wire [17:0] jkeys = 18'd0;
+`endif
+
 localparam integer KBD_WAIT = KBD_WAIT_MS * (CLK_HZ / 1000);
 reg [31:0] kbd_cnt;
 /* the machine waits for the keyboard, with a limit */
@@ -670,7 +715,7 @@ reg [31:0] snap_rdata;
 tape_loader #(.BAUD_DIV(739), .CORE_ID(32'h4154_0001)) u_tape (
     .clk         (clk_sd),
     .rst_n       (rst_sd_n),
-    .keys        (lkeys),
+    .keys        (lkeys | jkeys),
     .keyraw      (kb_raw),
     .cen_tgl     (1'b0),
     .mic         (1'b0),

@@ -159,3 +159,10 @@ Simulation (Questa; registers and memories start at 0 as in the FPGA, `+initreg+
 
 On hardware: `tools/SIDSWEEP.PRG` (load with F12) sweeps a resonant low-pass filter over a sawtooth; run it with
 each SID model (F5) to hear the 6581 / 8580 difference (test plan T22, `../../docs/L64_Test_Plan.xlsx`).
+
+## Joysticks in the ESP32's screens
+On the 10CL025 board, while the browser (F12) or another ESP32 screen is open, all four
+joysticks move in it: the I/O board's two DB9 sticks and the pad board's two pads (`Extra_PCB_Pads_U7`). Up / Down
+move, Left / Right page, the button (on a Mega Drive pad A, C or Start) = Enter, a Mega Drive pad's B = Back
+(`../../LSpectrum/ep4_ce15/rtl/osd_joy.v`, `../../LNES/ep4_ce15/rtl/md_pads.v`). The browser opens with F12 only
+(user's choice); while it is closed the machine has its joysticks as before.
