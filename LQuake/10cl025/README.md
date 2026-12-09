@@ -111,8 +111,15 @@ and a block moving along the bar.
 Keyboard as on a PC (Quake II's own keys; F3, F12 and Print Screen are the ESP32's). Print Screen saves the picture
 on the screen (320 x 240, 256 colours) as `QUAKE2/SCRNnnnn.BMP`: the game waits before its next frame (MCTL bit 29)
 while the ESP32 reads it (the block at `SHOT_BASE`, as LDoom's). Joysticks and pads (all four):
-Up / Down forward / back, Left / Right turn, B / DB9 button attack, C jump, A crouch, X / Z strafe, Y next weapon,
-Start = Esc (menu), Mode short = inventory, Mode 2 s = the machine menu; in the menus B = Enter, C = Esc.
+Up / Down forward / back, Left / Right turn, B / DB9 button attack, C jump, A crouch, X / Z strafe, Y short (on
+release) next weapon, Y held 1 s inventory, Start = Esc (menu), Mode short = the LQuake menu, Mode 2 s = the machine
+menu; in the menus B = Enter, C = Esc.
+
+**The LQuake menu** (`sw/port/lq_cheat.c`; a pad's short Mode, or Home on the keyboard, while a level runs): Quake II's
+cheat commands as a list (god, noclip, notarget, give all / weapons / ammo / health / armor, give one item, map to a
+level found in the paks); choosing one closes the menu and puts the command into Quake II's command buffer (as typed in
+the console; allowed in single player). The game is paused meanwhile (cvar `paused`, its plaque hidden with
+`scr_showpause 0`); the menu is drawn over each frame in `SWimp_EndFrame`. Checked in the ISS with the full game.
 
 ## Tests (2026-12-08)
 

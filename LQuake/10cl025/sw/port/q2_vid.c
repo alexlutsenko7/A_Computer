@@ -123,9 +123,10 @@ void SWimp_BeginFrame(float f_camera_separation)
 /* the frame drawn is shown; the next one is drawn into the third frame */
 void SWimp_EndFrame(void)
 {
-/* the units' pixels in, the start-up text off */
+/* the units' pixels in, the start-up text off, the LQuake menu over the picture */
     acc_sync();
     con_enable(NO);
+    cheat_draw((uint8_t *)vid.buffer);
 /* the frame handed before must be taken (else the third one may still be on the screen); Print Screen: */
 /* wait while the ESP32 reads the picture on the screen */
     while (((IO_REG(R_VBASE) & VBASE_PENDING) != 0u) || ((IO_REG(R_MCTL) & MCTL_HOLD) != 0u))

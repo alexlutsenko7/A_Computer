@@ -25,7 +25,7 @@ SRC="$SRC $(ls $Q/ref_soft/*.c | grep -v -e r_scan.c -e r_surf.c -e r_main.c -e 
 SRC="$SRC patched/r_scan.c patched/r_surf.c patched/r_main.c patched/r_polyse.c patched/q_shared.c patched/g_items.c"
 SRC="$SRC $Q/null/cd_null.c $Q/null/in_null.c $Q/null/vid_null.c"
 echo $SRC | tr ' ' '\n' | sed 's|^|"|; s|$|"|' > build/src.rsp
-PORT="port/q2_accel.c port/q2_sys.c port/q2_vid.c port/q2_files.c port/q2_input.c port/lq_trap.c port/lq_con.c port/lq_time.c port/lq_load.c port/lq_sv.c port/lq_mem.c"
+PORT="port/q2_accel.c port/q2_sys.c port/q2_vid.c port/q2_files.c port/q2_input.c port/lq_trap.c port/lq_con.c port/lq_time.c port/lq_load.c port/lq_sv.c port/lq_mem.c port/lq_cheat.c"
 # one program: $1 = its name, the rest = its defines
 program() {
     local out=$1; shift

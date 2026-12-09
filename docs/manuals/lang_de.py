@@ -3,14 +3,14 @@
 
 INSTALL = dict(
     title='L — Installationsanleitung',
-    subtitle='Die Maschinen der L-Platine von einer SD-Karte installieren und aktualisieren: ZX Spectrum 128K, Commodore 64, Atari 800XL / 130XE, Nintendo Entertainment System, Sega Mega Drive und ZX Spectrum Next. Ausgabe vom 20. November 2026.',
+    subtitle='Die Maschinen der Platine L von einer SD-Karte installieren und aktualisieren: ZX Spectrum 128K, Commodore 64, Atari 800XL / 130XE, Nintendo Entertainment System, Sega Mega Drive, ZX Spectrum Next, Doom und Quake II. Ausgabe vom 9. Dezember 2026.',
     blocks=[
         ('h1', '1. Inhalt dieses Ordners'),
         ('table', ['Datei', 'Was es ist'], [
-            ['`MACHINES`', 'Die Maschinen, je eine Datei (`.LMC`): LSpectrum, L64, LTari 800, LTari 130, LNES, LMega, LNext. Kopieren Sie den ganzen Ordner auf die SD-Karte.'],
+            ['`MACHINES`', 'Die Maschinen, je eine Datei (`.LMC`): LSpectrum, L64, LTari 800, LTari 130, LNES, LMega, LNext, LDoom, LQuake. Kopieren Sie den ganzen Ordner auf die SD-Karte.'],
             ['`ESP32_UPDATE`', 'Die Firmware des ESP32, `LESP32.BIN`: Ordner `v1` für die erste I/O-Platine, `v2` für die zweite.'],
             ['`MENU_UPDATE`', 'Das Maschinenmenü selbst: `LUPDATE.BIN` im Ordner `10cl025`.'],
-            ['`EN`, `SP`, `PT`, `DE`, `UA`, `RU`, `CN`, `KR`, `JP`', 'Diese Anleitung und das Benutzerhandbuch in neun Sprachen.'],
+            ['`EN`, `SP`, `PT`, `DE`, `FR`, `UA`, `RU`, `CN`, `KR`, `JP`', 'Diese Anleitung und das Benutzerhandbuch in zehn Sprachen.'],
         ], [30, 70]),
         ('p', 'Ihr Platinensatz kommt fertig: Der ESP32 ist programmiert, und die Platine zeigt das Maschinenmenü. Die Platine hält drei Maschinen gleichzeitig bereit. Sie bestimmen, welche drei, und können sie jederzeit wechseln.'),
         ('h1', '2. Was Sie brauchen'),
@@ -33,6 +33,7 @@ INSTALL = dict(
             ['der Strom während der Installation ausfällt', 'Dieser Platz zeigt **(empty)**. Installieren Sie die Maschine erneut. Das Menü und die beiden anderen Plätze werden nicht berührt.'],
             ['LNES oder LMega startet, zeigt aber keine Spieleliste', 'Der ESP32 braucht seine neuere Firmware: Abschnitt 4.'],
             ['LNext startet nicht', 'Seine Dateien müssen im Ordner `ZXNEXT` auf der Karte liegen (Abschnitt 5), und der ESP32 braucht seine neuere Firmware (Abschnitt 4).'],
+            ['LDoom oder LQuake zeigt keine Dateien oder hält sofort an', 'Sie brauchen die ESP32-Firmware der zweiten I/O-Platine (Abschnitt 4) und ihre Spieldateien auf der Karte (Abschnitt 5).'],
         ], [40, 60]),
         ('note', 'Die Installation einer Maschine ändert nie die Dateien auf der SD-Karte. Wird L64 erneut installiert, bleiben die von Ihnen eingespielten C64-ROMs erhalten (Abschnitt 5).'),
         ('h1', '4. Aktualisieren'),
@@ -42,7 +43,7 @@ INSTALL = dict(
             'Nehmen Sie `LESP32.BIN` aus `ESP32_UPDATE/v1` (erste I/O-Platine: der ESP32 ist eine kleine Steckplatine) oder `ESP32_UPDATE/v2` (zweite I/O-Platine: USB-C-Buchse auf der Platine).',
             'Kopieren Sie die Datei in den obersten Ordner der SD-Karte, stecken Sie die Karte ein und schalten Sie ein. Die Aktualisierung läuft von selbst.',
         ]),
-        ('p', 'LNES, LMega und LNext brauchen diese Firmware: Erledigen Sie das, bevor Sie sie installieren.'),
+        ('p', 'LNES, LMega, LNext, LDoom und LQuake brauchen diese Firmware: Erledigen Sie das, bevor Sie sie installieren. LDoom und LQuake funktionieren nur mit der zweiten I/O-Platine (`v2`).'),
         ('h2', 'Das Maschinenmenü'),
         ('ol', [
             'Nehmen Sie `LUPDATE.BIN` aus `MENU_UPDATE/10cl025`.',
@@ -62,7 +63,10 @@ INSTALL = dict(
             ['LNES', 'Nichts', '.nes'],
             ['LMega', 'Nichts', '.md, .gen, .bin, .smd'],
             ['LNext', '**Die Dateien des Spectrum Next, einmalig** (unten)', 'Alles, was ein Spectrum Next ausführt, aus dem Ordner `ZXNEXT`'],
+            ['LDoom', 'Nichts', 'Die `.wad`-Dateien von Doom, irgendwo auf der Karte'],
+            ['LQuake', '**Die Dateien von Quake II, einmalig** (unten)', 'Quake II, aus dem Ordner `QUAKE2`'],
         ], [22, 38, 40]),
+        ('p', 'Auch die Spieldaten von **Doom** und **Quake II** sind nicht enthalten: siehe unten.'),
         ('h2', 'Die ROMs des Commodore 64 (einmalig)'),
         ('p', 'Die eingebauten Programme des C64 sind urheberrechtlich geschützt und gehören nicht zu L. Verwenden Sie Kopien, zu denen Sie berechtigt sind: aus einem eigenen C64 und einer eigenen 1541 ausgelesen, oder lizenzierte.'),
         ('ol', [
@@ -78,7 +82,14 @@ INSTALL = dict(
             'Installieren Sie **LNext** mit F12 im Maschinenmenü (Abschnitt 3) und starten Sie ihn.',
             'Beim ersten Start testet der Next das Bild und fragt nach seinen Einstellungen; er speichert sie auf der Karte. Danach zeigt NextZXOS sein Menü.',
         ]),
-        ('pre', 'SD-Karte (Beispiel)\n  MACHINES/    die Maschinendateien (.LMC)\n  ROMS/C64/    die vier C64-ROM-Dateien\n  Spectrum/    .tap .tzx .z80\n  C64/         .d64 .prg .t64 .tap .a64\n  Atari/       .atr .xex .car .a8s\n  NES/         .nes\n  MegaDrive/   .md .gen .bin .smd\n  ZXNEXT/      die Dateien des Spectrum Next'),
+        ('h2', 'Doom und Quake II (Spieldaten)'),
+        ('p', '**LDoom**: Kopieren Sie die WAD-Dateien von Doom irgendwohin auf die Karte: `DOOM1.WAD` (die Shareware-Version, frei weitergebbar) oder Ihre eigenen `DOOM.WAD`, `DOOM2.WAD` usw. **LQuake** braucht den Ordner `QUAKE2`:'),
+        ('ol', [
+            'Legen Sie auf der SD-Karte den Ordner `QUAKE2` an und darin den Ordner `baseq2`.',
+            'Kopieren Sie `pak0.pak` nach `QUAKE2/baseq2`: die der Demo, oder `pak0.pak`, `pak1.pak` und `pak2.pak` Ihres Vollspiels (aus dem Ordner `baseq2` des installierten Spiels).',
+            'Legen Sie diese leeren Ordner an, denn das Spiel kann selbst keine Ordner anlegen: `QUAKE2/baseq2/save/current`, `QUAKE2/baseq2/save/save0` bis `save14` und `QUAKE2/baseq2/scrnshot`.',
+        ]),
+        ('pre', 'SD-Karte (Beispiel)\n  MACHINES/    die Maschinendateien (.LMC)\n  ROMS/C64/    die vier C64-ROM-Dateien\n  Spectrum/    .tap .tzx .z80\n  C64/         .d64 .prg .t64 .tap .a64\n  Atari/       .atr .xex .car .a8s\n  NES/         .nes\n  MegaDrive/   .md .gen .bin .smd\n  ZXNEXT/      die Dateien des Spectrum Next\n  Doom/        .wad\n  QUAKE2/      die Dateien von Quake II'),
         ('p', 'Ordner dürfen beliebige Namen haben und ineinander liegen. Ein Ordner zeigt bis zu 320 Einträge in der Dateiliste (4.096 bei der zweiten I/O-Platine); sortieren Sie eine große Sammlung also in Unterordner.'),
         ('h1', '6. Schnelltest'),
         ('table', ['Tun Sie das', 'Sie sollten sehen'], [
@@ -89,6 +100,8 @@ INSTALL = dict(
             ['**LNES** oder **LMega** starten', 'Die Spieleliste öffnet sich'],
             ['**LNext** starten', 'NextZXOS startet aus dem Ordner `ZXNEXT`'],
             ['**F8** in einer Maschine', 'Das Bild wechselt zwischen 60 Hz und 50 Hz'],
+            ['**LDoom** starten', 'Die Liste der WAD-Dateien öffnet sich'],
+            ['**LQuake** starten', 'Das Hauptmenü von Quake II'],
         ], [45, 55]),
         ('p', 'Alles Weitere — Tasten, Menüs, Joysticks, Laden und Speichern — steht im **Benutzerhandbuch** im selben Ordner.'),
     ])

@@ -8,8 +8,10 @@
 /* in the game (Quake II's default keys) */
 /*   Up / Down  forward / back (arrows)      Left / Right  turn (arrows) */
 /*   B, DB9 button  attack (Ctrl)            C  jump (Space)            A  crouch (c) */
-/*   X / Z  strafe left / right (, .)        Y  next weapon (/)         Start  menu (Esc) */
-/*   Mode, short  inventory (Tab)            Mode, 2 s  the machine menu (the FPGA does it) */
+/*   X / Z  strafe left / right (, .)        Start  menu (Esc) */
+/*   Y, short  next weapon (/, when let go)  Y, held 1 s  inventory (Tab) */
+/*   Mode, short  the LQuake menu (lq_cheat.c: cheat commands)  Mode, 2 s  the machine menu (the FPGA does it) */
+/* Home on the keyboard also opens / closes the LQuake menu; while it is open, keys and buttons go to it. */
 /* in Quake II's menus and the console: the directions are the arrows, B = Enter, C = Esc, Start = Esc. */
 #include <stdint.h>
 #include <string.h>
@@ -69,8 +71,10 @@
 /* Quake II's keys: 256; none */
 #define Q2_KEYS 256
 #define QK_NONE 0
-/* Mode held shorter than this is the inventory (longer: the FPGA goes to the machine menu) */
+/* Mode held shorter than this opens the LQuake menu (longer: the FPGA goes to the machine menu) */
 #define MODE_SHORT_US 2000000u
+/* Y held this long is the inventory (shorter: the next weapon) */
+#define Y_LONG_US 1000000u
 /* the keys the pads give in the game */
 #define QK_CROUCH 'c'
 #define QK_STRAFE_L ','
@@ -87,8 +91,11 @@ static uint8_t g_aui8_pad_down[Q2_KEYS];
 /* the keyboard's last report, the controllers' last buttons */
 static uint32_t g_ui32_report = 0;
 static uint32_t g_ui32_buttons = 0;
-/* Mode: when it went down; the ESP32's screen was open */
+/* Mode: when it went down; Y: when it went down, its long press was done */
 static uint64_t g_ui64_mode_t = 0;
+static uint64_t g_ui64_y_t = 0;
+static uint32_t g_ui32_y_long = NO;
+/* the ESP32's screen was open */
 static uint32_t g_ui32_resync = NO;
 
 /* a USB key code -> Quake II's key (QK_NONE: not for the game) */
@@ -238,7 +245,11 @@ static void poll_keyboard(uint32_t ui32_report)
     ui32_mods = ui32_report >> MOD_SHIFT;
     ui32_old = g_ui32_report;
     g_ui32_report = ui32_report;
-/* the modifiers */
+/* the modifiers (none while the LQuake menu is open) */
+    if (g_ui32_cheat_open == YES)
+    {
+        ui32_mods = 0;
+    }
     hold(g_aui8_kbd_down, K_CTRL, ((ui32_mods & MOD_CTRL) != 0) ? YES : NO);
     hold(g_aui8_kbd_down, K_ALT, ((ui32_mods & MOD_ALT) != 0) ? YES : NO);
     hold(g_aui8_kbd_down, K_SHIFT, ((ui32_mods & MOD_SHIFTS) != 0) ? YES : NO);
@@ -255,7 +266,22 @@ static void poll_keyboard(uint32_t ui32_report)
     for (ui32_index = 0; ui32_index < REPORT_KEYS; ui32_index++)
     {
         ui32_hid = (ui32_report >> (ui32_index * BYTE_BITS)) & BYTE_MASK;
-        if ((ui32_hid != 0) && (in_report(ui32_old, ui32_hid) == NO))
+        if ((ui32_hid == 0) || (in_report(ui32_old, ui32_hid) == YES))
+        {
+/* not a new key */
+        }
+        else if (g_ui32_cheat_open == YES)
+        {
+            cheat_key(q2_key(ui32_hid));
+        }
+        else if ((q2_key(ui32_hid) == K_HOME) && (cls.key_dest == key_game))
+        {
+/* Home in the game: the LQuake menu; what is held is let go */
+            cheat_toggle();
+            release_all(g_aui8_kbd_down);
+            release_all(g_aui8_pad_down);
+        }
+        else
         {
             hold(g_aui8_kbd_down, q2_key(ui32_hid), YES);
         }
@@ -312,21 +338,39 @@ static void poll_pads(uint32_t ui32_buttons)
 /* start values */
     ui32_pressed = ui32_buttons & ~g_ui32_buttons;
     ui32_released = g_ui32_buttons & ~ui32_buttons;
-    ui32_game = (cls.key_dest == key_game) ? YES : NO;
+    ui32_game = ((cls.key_dest == key_game) && (g_ui32_cheat_open == NO)) ? YES : NO;
     ui64_now = time_us();
     g_ui32_buttons = ui32_buttons;
-/* the directions: the arrows (the game turns and walks with them, the menus move) */
-    hold(g_aui8_pad_down, K_UPARROW, ((ui32_buttons & PAD_UP) != 0) ? YES : NO);
-    hold(g_aui8_pad_down, K_DOWNARROW, ((ui32_buttons & PAD_DOWN) != 0) ? YES : NO);
-    hold(g_aui8_pad_down, K_LEFTARROW, ((ui32_buttons & PAD_LEFT) != 0) ? YES : NO);
-    hold(g_aui8_pad_down, K_RIGHTARROW, ((ui32_buttons & PAD_RIGHT) != 0) ? YES : NO);
+/* the LQuake menu open: it takes the buttons; Mode closes it (when let go after a short press) */
+    if (g_ui32_cheat_open == YES)
+    {
+        release_all(g_aui8_pad_down);
+        cheat_buttons(ui32_pressed & ~PAD_MODE);
+        ui32_pressed = 0;
+    }
+/* the directions: the arrows (the game turns and walks with them, Quake II's menus move) */
+    hold(g_aui8_pad_down, K_UPARROW, ((g_ui32_cheat_open == NO) && ((ui32_buttons & PAD_UP) != 0)) ? YES : NO);
+    hold(g_aui8_pad_down, K_DOWNARROW, ((g_ui32_cheat_open == NO) && ((ui32_buttons & PAD_DOWN) != 0)) ? YES : NO);
+    hold(g_aui8_pad_down, K_LEFTARROW, ((g_ui32_cheat_open == NO) && ((ui32_buttons & PAD_LEFT) != 0)) ? YES : NO);
+    hold(g_aui8_pad_down, K_RIGHTARROW, ((g_ui32_cheat_open == NO) && ((ui32_buttons & PAD_RIGHT) != 0)) ? YES : NO);
 /* the game's buttons, held */
     hold(g_aui8_pad_down, K_CTRL, ((ui32_game == YES) && ((ui32_buttons & PAD_B) != 0)) ? YES : NO);
     hold(g_aui8_pad_down, K_SPACE, ((ui32_game == YES) && ((ui32_buttons & PAD_C) != 0)) ? YES : NO);
     hold(g_aui8_pad_down, QK_CROUCH, ((ui32_game == YES) && ((ui32_buttons & PAD_A) != 0)) ? YES : NO);
     hold(g_aui8_pad_down, QK_STRAFE_L, ((ui32_game == YES) && ((ui32_buttons & PAD_X) != 0)) ? YES : NO);
     hold(g_aui8_pad_down, QK_STRAFE_R, ((ui32_game == YES) && ((ui32_buttons & PAD_Z) != 0)) ? YES : NO);
-    if ((ui32_game == YES) && ((ui32_pressed & PAD_Y) != 0))
+/* Y: held 1 s the inventory (once), let go sooner the next weapon */
+    if ((ui32_pressed & PAD_Y) != 0)
+    {
+        g_ui64_y_t = ui64_now;
+        g_ui32_y_long = NO;
+    }
+    if ((ui32_game == YES) && ((ui32_buttons & PAD_Y) != 0) && (g_ui32_y_long == NO) && ((ui64_now - g_ui64_y_t) >= Y_LONG_US))
+    {
+        g_ui32_y_long = YES;
+        tap(K_TAB);
+    }
+    if ((ui32_game == YES) && ((ui32_released & PAD_Y) != 0) && (g_ui32_y_long == NO))
     {
 /* the next weapon */
         tap(QK_WEAPON);
@@ -340,18 +384,24 @@ static void poll_pads(uint32_t ui32_buttons)
     {
         tap(K_ESCAPE);
     }
-/* Start: Esc; Mode let go after a short press: the inventory */
+/* Start: Esc; Mode let go after a short press: the LQuake menu opens (in the game) or closes */
     if ((ui32_pressed & PAD_START) != 0)
     {
         tap(K_ESCAPE);
     }
-    if ((ui32_pressed & PAD_MODE) != 0)
+    if (((ui32_buttons & PAD_MODE) != 0) && (g_ui64_mode_t == 0))
     {
         g_ui64_mode_t = ui64_now;
     }
-    if (((ui32_released & PAD_MODE) != 0) && ((ui64_now - g_ui64_mode_t) < MODE_SHORT_US) && (ui32_game == YES))
+    if ((ui32_released & PAD_MODE) != 0)
     {
-        tap(K_TAB);
+        if (((ui64_now - g_ui64_mode_t) < MODE_SHORT_US) && ((ui32_game == YES) || (g_ui32_cheat_open == YES)))
+        {
+            cheat_toggle();
+            release_all(g_aui8_pad_down);
+        }
+/* the next press is timed anew */
+        g_ui64_mode_t = 0;
     }
 }
 

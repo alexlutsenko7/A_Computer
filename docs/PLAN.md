@@ -2218,3 +2218,36 @@ LMega answered "No screenshot on LMega".
   `LESP32.BIN` in `tmp/lquake_sd_card`. Not on hardware. Manuals (9 languages) still say "not in LMega" and do not cover
   LDoom / LQuake yet.
 
+## 2026-12-09: manuals brought to the current design; French added (ten languages)
+
+User: "update manuals", then "add French". User manual (`docs/src/user_manual/lang_<code>.js`) and installation guide
+(`docs/manuals/lang_<code>.py`), in every language:
+- New sections 15 LDoom (WAD files, pad / joystick table, the LDoom cheat menu and its codes, keys) and 16 LQuake (the
+  QUAKE2 folder with the empty save folders, menu start, loading bar, controls); updating and troubleshooting are now 17 / 18
+  (references changed). Section 1 and the tables list LDoom / LQuake; the SD card example has `Doom/` and `QUAKE2/`.
+- The pad board (optional): pad sockets in section 2, section 8 "Joysticks and pads" (Mega Drive pads in LNES / LMega /
+  LDoom / LQuake, joysticks and pads in the menus and the file list, Mode 2 s = machine menu), LNES / LMega pad layouts.
+- Print Screen in every machine (LQuake: into QUAKE2), LMega no longer "3-button pad, no Print Screen".
+- LDoom / LQuake need the v2 firmware (second I/O board).
+- Installation guide: LDoom / LQuake in the machine list, checks, firmware note, "Doom and Quake II (game data)" steps.
+- French (`lang_fr.js`, `lang_fr.py`, written from the updated English; same block structure, checked by script); FR in
+  `build_manuals.py`, `user_manual_doc.js`, `tools/make_github.py` (INSTALL/README.txt); "ten languages" in the guides,
+  README.md and `build_doc.js` (`docs/L_Build_and_Install.docx` regenerated).
+- Built: Word manuals (10 + docs/L_User_Manual.docx), PDFs (20, docs/manuals/pdf), github/ rebuilt (INSTALL/FR), not committed.
+  Not changed: the LNext note still calls LNext "the newest machine" in the nine older languages.
+
+## 2026-12-09 (evening): the LQuake menu (Quake II's cheats); inventory on Y held 1 s
+
+User: Quake II's cheats like LDoom's menu; "move inventory to long press/hold (1s) on Y and implement the cheat codes on the
+short press mode button and a long press being a reset" (the reset = Mode held 2 s = machine menu, as before; a second
+press-length exception besides Mode, the user's decision).
+- `sw/port/lq_cheat.c` (new): god, noclip, notarget, give all / weapons / ammo / health / armor, give <item> (18 pickup
+  names, Left / Right), map <level> (the 42 known names, only those `FS_LoadFile(.., NULL)` finds in the paks); applying
+  closes the menu and `Cbuf_AddText`s the command; the game paused with the cvar `paused` (plaque off: `scr_showpause 0`);
+  drawn in the 8 x 16 font over each frame from `SWimp_EndFrame`; opened only while a level runs.
+- `q2_input.c`: Y short = next weapon on release, Y held 1 s = Tab (inventory) once; Mode let go before 2 s = the menu
+  (opens in the game, closes when open); Home on the keyboard opens / closes it; while open, all keys and buttons go to it.
+- ISS with the full game: menu opens, god mode ("godmode ON"), give Invulnerability, Y short, Y held = inventory.
+  Machine file remade (LQuake only), staged in `tmp/lquake_sd_card` and `Games/ESP_32/Machines`. Manuals (10 languages):
+  LQuake table (Y, Mode) and a paragraph on the menu; Word + PDFs rebuilt. Not on hardware.
+

@@ -335,7 +335,7 @@ C.push(p("The file is a 256-byte header (\"LUPDATE1\", the image length, its CRC
 C.push(h2("7.3 Updating the ESP32 (LESP32.BIN)"));
 C.push(p("Copy `LESP32.BIN` (section 4; the file of your I/O board revision) to the root folder of the card and switch the board on: the running firmware writes it into its other program slot, deletes the file and restarts. It is handled before `LUPDATE.BIN`, so both files can be on the card together. LNES, LMega and LNext need a firmware that knows them."));
 C.push(h2("7.4 The public download"));
-C.push(p("`tools/make_github.py` builds the public copy of the project. Its folder `INSTALL/` holds what a user needs: `MACHINES/` (the machine files of both core boards; the names carry the board), `MENU_UPDATE/<board>/LUPDATE.BIN`, `ESP32_UPDATE/<v1|v2>/LESP32.BIN`, and the Installation Guide and User Manual as PDF in nine languages."));
+C.push(p("`tools/make_github.py` builds the public copy of the project. Its folder `INSTALL/` holds what a user needs: `MACHINES/` (the machine files of both core boards; the names carry the board), `MENU_UPDATE/<board>/LUPDATE.BIN`, `ESP32_UPDATE/<v1|v2>/LESP32.BIN`, and the Installation Guide and User Manual as PDF in ten languages."));
 
 C.push(h1("8. Boards shipped with the loader"));
 C.push(p("`AMenu/<board>/output_files/L_loader.jic` holds only the machine menu (the rest of the flash blank): no machines and no ROMs. A board can be passed on with it, and the user installs everything from the public release."));

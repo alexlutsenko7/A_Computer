@@ -2,12 +2,12 @@
 /* Same block structure as lang_en.js; on-screen messages stay as the board shows them. */
 module.exports = {
   title: "L — Manual do utilizador",
-  subtitle: "Uma placa, as máquinas clássicas que escolher: ZX Spectrum 128K, Commodore 64, Atari 800XL / 130XE, Nintendo Entertainment System, Sega Mega Drive e ZX Spectrum Next. Como ligá-la, escolher as máquinas e jogar. Edição de 23 de novembro de 2026.",
+  subtitle: "Uma placa, as máquinas clássicas que escolher: ZX Spectrum 128K, Commodore 64, Atari 800XL / 130XE, Nintendo Entertainment System, Sega Mega Drive, ZX Spectrum Next e os jogos Doom e Quake II. Como ligá-la, escolher as máquinas e jogar. Edição de 9 de dezembro de 2026.",
   page: "página",
   blocks: [
     /* ------------------------------------------------------------ 1 */
     ["h1", "1. O que é o L"],
-    ["p", "O L é um pequeno conjunto de placas que se transforma num de vários computadores domésticos e consolas clássicos. Ao ligá-lo mostra o **menu de máquinas**. Escolhe uma máquina e, um momento depois, a placa é essa máquina: um ZX Spectrum, um Commodore 64, um Atari, uma consola Nintendo, uma consola Sega ou um ZX Spectrum Next. Não é um programa emulador num PC; os chips da máquina antiga estão reconstruídos dentro da placa."],
+    ["p", "L é um pequeno conjunto de placas que se transforma num de vários computadores domésticos e consolas clássicos. Ao ligá-lo, mostra o **menu de máquinas**. Escolhe uma máquina e, um momento depois, a placa é essa máquina: um ZX Spectrum, um Commodore 64, um Atari, uma consola Nintendo, uma consola Sega ou um ZX Spectrum Next. Outras duas máquinas são pequenos computadores próprios que correm o Doom e o Quake II da id Software. Não é um programa emulador num PC; os chips da máquina antiga são reconstruídos dentro da placa."],
     ["p", "Os jogos e programas vêm de um cartão microSD. Uma lista de ficheiros no ecrã substitui o gravador de cassetes, a unidade de disquetes e a ranhura de cartuchos. A imagem vai para um monitor VGA e o som para a tomada de áudio ou para auscultadores Bluetooth."],
     ["table", ["Máquina", "O que é", "Ficheiros que usa"], [
       ["**LSpectrum**", "ZX Spectrum 128K (corre também programas de 48K)", ".tap .tzx (cassetes), .z80 (instantâneos)"],
@@ -17,6 +17,8 @@ module.exports = {
       ["**LNES**", "Nintendo Entertainment System", ".nes (cartuchos)"],
       ["**LMega**", "Sega Mega Drive / Genesis", ".md .gen .bin .smd (cartuchos)"],
       ["**LNext**", "ZX Spectrum Next", "Os ficheiros próprios do Spectrum Next na pasta `ZXNEXT` (secção 14)"],
+      ["**LDoom**", "Doom, Doom II, Final Doom (secção 15)", ".wad (os dados do jogo)"],
+      ["**LQuake**", "Quake II (secção 16)", "Os ficheiros do Quake II na pasta `QUAKE2`"],
     ], [18, 36, 46]],
     ["p", "A placa guarda **três máquinas** de cada vez. Quais três, é escolha sua: cada máquina é um ficheiro no cartão SD, e pode pôr qualquer uma no lugar de outra em cerca de 15 segundos (secção 4)."],
     ["note", "O conjunto vem sem jogos nem outros programas, e sem as ROM do Commodore 64. A secção 5 diz o que cada máquina precisa."],
@@ -27,6 +29,7 @@ module.exports = {
       ["VGA", "Monitor", "A imagem arranca a 640 x 480, 60 Hz (L64: 800 x 600, 60 Hz), que qualquer monitor aceita."],
       ["Conector USB do teclado", "Um teclado de PC", "Um teclado USB normal. Na primeira placa de E/S liga-se ao pequeno módulo de teclado."],
       ["DB9-1, DB9-2", "Joysticks", "Tipo Atari / Commodore com um botão de disparo. Que conector é cada jogador: secção 8."],
+      ["Conectores de comando 1, 2", "Comandos Sega Mega Drive", "Só com a placa de comandos opcional: comandos de 3 ou 6 botões (secção 8)."],
       ["Tomada de áudio de 3,5 mm", "Amplificador ou colunas ativas", "Nível de linha, o mesmo som nos dois canais. Não é para auscultadores diretamente."],
       ["Ranhura microSD", "Cartão SD", "FAT32 ou FAT16, **não exFAT** (secção 5). O cartão pode ser trocado em qualquer altura."],
       ["Bluetooth", "Auscultadores ou uma coluna", "Sem cabo: emparelha-se uma vez com F3 (secção 7)."],
@@ -55,7 +58,7 @@ module.exports = {
       ["**Cima / Baixo** (teclado numérico 8 / 2)", "Move a seleção"],
       ["**Enter** (Enter do teclado numérico)", "Inicia a máquina selecionada"],
       ["**1**, **2**, **3**", "Inicia essa máquina de imediato"],
-      ["Joystick (qualquer conector)", "Cima / baixo move, disparo inicia"],
+      ["Joystick ou comando (qualquer conector)", "Cima / baixo move, o botão inicia (comando: A, C ou Start)"],
       ["**F3**", "Menu de áudio Bluetooth (secção 7)"],
       ["**F4**", "Copia ficheiros entre um computador e o cartão SD por Wi-Fi (secção 5)"],
       ["**F12**", "Instala uma máquina a partir do cartão SD (secção 4)"],
@@ -80,8 +83,9 @@ module.exports = {
     ["table", ["Se ...", "Então ..."], [
       ["a lista de máquinas está vazia", "A pasta tem de se chamar `MACHINES`, estar na pasta raiz do cartão, e o cartão tem de ser FAT32 ou FAT16."],
       ["falta a corrente durante a instalação", "Essa posição mostra **(empty)**. Instale a máquina de novo. O menu e as outras duas posições não são tocados."],
-      ["o LNES ou o LMega arranca mas não mostra a lista de jogos", "O ESP32 precisa do firmware mais recente: secção 15."],
-      ["o LNext não arranca", "Os seus ficheiros têm de estar na pasta `ZXNEXT` do cartão (secção 14), e o ESP32 precisa do firmware mais recente (secção 15)."],
+      ["o LNES ou o LMega arranca mas não mostra a lista de jogos", "O ESP32 precisa do firmware mais recente: secção 17."],
+      ["o LNext não arranca", "Os seus ficheiros têm de estar na pasta `ZXNEXT` do cartão (secção 14), e o ESP32 precisa do firmware mais recente (secção 17)."],
+      ["o LDoom ou o LQuake não mostra ficheiros ou para logo", "Precisam do firmware do ESP32 da segunda placa de E/S (secção 17) e dos seus ficheiros de jogo no cartão (secções 15 e 16)."],
     ], [40, 60]],
     ["note", "Instalar uma máquina nunca altera os ficheiros do cartão SD. Instalar o L64 de novo mantém as ROM do C64 que lá pôs (secção 5)."],
 
@@ -99,6 +103,8 @@ module.exports = {
       "  NES/         .nes",
       "  MegaDrive/   .md .gen .bin .smd",
       "  ZXNEXT/      os ficheiros do Spectrum Next",
+      "  Doom/        .wad",
+      "  QUAKE2/      os ficheiros do Quake II (secção 16)",
     ]],
     ["p", "Por favor respeite os direitos de autor: use apenas software e ROM que esteja autorizado a usar. Um jogo não é livre só por ser antigo. Muitos programas antigos podem ser partilhados com autorização dos autores, outros não."],
     ["table", ["Máquina", "Precisa antes de arrancar", "Programas"], [
@@ -108,6 +114,8 @@ module.exports = {
       ["LNES", "Nada", ".nes"],
       ["LMega", "Nada", ".md, .gen, .bin, .smd"],
       ["LNext", "**Os ficheiros do Spectrum Next, uma vez** (secção 14)", "Tudo o que um Spectrum Next corre, a partir da pasta `ZXNEXT`"],
+      ["LDoom", "Nada", "Os ficheiros `.wad` do Doom (secção 15)"],
+      ["LQuake", "**Os ficheiros do Quake II, uma vez** (secção 16)", "O Quake II, a partir da pasta `QUAKE2`"],
     ], [22, 38, 40]],
     ["h2", "As ROM do Commodore 64 (uma vez)"],
     ["p", "Os programas internos do C64 têm direitos de autor e não fazem parte do L. Use cópias a que tenha direito: lidas de um C64 e de uma 1541 seus, ou licenciadas."],
@@ -116,8 +124,6 @@ module.exports = {
       "Inicie o **L64** no menu de máquinas. As ROM são copiadas para a placa (alguns segundos, mostrado no ecrã) e o C64 arranca.",
       "A partir daí o C64 arranca sem o cartão. Se faltar um ficheiro, o ecrã diz onde o pôr. Sem o ficheiro da 1541 o C64 funciona, mas não tem unidade de disco.",
     ]],
-
-    /* ------------------------------------------------------------ 6 */
     ["h2", "Copiar ficheiros por Wi-Fi (F4 no menu de máquinas)"],
     ["p", "Não é preciso tirar o cartão para acrescentar jogos. No menu de máquinas, **F4** liga a placa à sua rede Wi-Fi; um computador na mesma rede pode então ler e escrever os ficheiros do cartão."],
     ["ol", [
@@ -138,6 +144,8 @@ module.exports = {
       "O som Bluetooth fica desligado enquanto este ecrã está aberto e volta depois.",
       "A placa obtém a data e a hora da internet. Sem internet, o ecrã diz que o relógio não está disponível e os ficheiros novos ficam com a data 1980.",
     ]],
+
+    /* ------------------------------------------------------------ 6 */
     ["h1", "6. Teclas que funcionam em todas as máquinas"],
     ["table", ["Tecla", "O que faz"], [
       ["**F12** (também **/** numérica ou **NumLock**)", "Abre / fecha a lista de ficheiros do cartão SD"],
@@ -146,9 +154,9 @@ module.exports = {
       ["**Ctrl + Alt + Del**", "Volta ao menu de máquinas"],
       ["**F2**", "Só computadores: guarda um instantâneo de toda a máquina, para continuar mais tarde exatamente aí. Pede um nome."],
       ["**F8**", "Computadores: troca a imagem entre 60 Hz e os 50 Hz próprios da máquina. Depois de cada arranque são 60 Hz. Se o monitor não mostrar nada, carregue de novo em F8. LMega: secção 13. LNES: sem função."],
-      ["**Print Screen**", "Guarda a imagem como `SCRNnnnn.BMP` na pasta em que a lista de ficheiros está (não no LMega)"],
+      ["**Print Screen**", "Guarda a imagem como `SCRNnnnn.BMP` na pasta em que a lista de ficheiros está (LQuake: na pasta `QUAKE2`)"],
     ], [34, 66]],
-    ["note", "O LNext tem as suas próprias teclas (secção 14). Das teclas acima, só F12, F3, F8 e Ctrl + Alt + Del funcionam nele."],
+    ["note", "O LNext, o LDoom e o LQuake têm as suas próprias teclas (secções 14 a 16). Das teclas acima, o LNext só usa F12, F3, F8 e Ctrl + Alt + Del; o LDoom e o LQuake usam F3, Print Screen e Ctrl + Alt + Del (o LDoom também F12)."],
     ["p", "Mensagens curtas (por exemplo **Speed: turbo**) aparecem durante alguns segundos na linha inferior da imagem. Enquanto um menu ou a lista de ficheiros estão abertos, a máquina não recebe teclas."],
     ["h2", "A lista de ficheiros"],
     ["p", "A lista mostra primeiro as pastas e depois os ficheiros que a máquina em funcionamento pode usar, a branco sobre azul por cima da imagem."],
@@ -159,6 +167,7 @@ module.exports = {
       ["**Esc**, **Backspace**", "Sobe uma pasta; na pasta raiz fecha a lista"],
       ["**F12**", "Fecha a lista"],
       ["**F2**", "Guarda um instantâneo nesta pasta (computadores)"],
+      ["Joystick ou comando", "Cima / Baixo move, Esquerda / Direita uma página, o botão (comando: A, C ou Start) = Enter, B de um comando = voltar"],
     ], [44, 56]],
     ["p", "Quando é pedido um nome, escreva até 8 letras ou algarismos. **Backspace** apaga, **Enter** guarda, **Esc** cancela. Um nome que já existe é recusado."],
 
@@ -183,7 +192,7 @@ module.exports = {
     ["p", "A placa lembra-se do dispositivo e volta a ligar-se sozinha quando ambos estão ligados. A ligação mantém-se quando muda de máquina. O Bluetooth atrasa o som cerca de 0,2 segundos: bom para música, percetível em jogos rápidos."],
 
     /* ------------------------------------------------------------ 8 */
-    ["h1", "8. Joysticks (F4)"],
+    ["h1", "8. Joysticks e comandos (F4)"],
     ["p", "Serve qualquer joystick do tipo Atari / Commodore com ficha de 9 pinos. F4 abre o menu de joysticks: Cima / Baixo, **Enter** seleciona, F4 ou Esc fecha."],
     ["table", ["Máquina", "Opções (a primeira é a que fica depois de um arranque)"], [
       ["LSpectrum", "**Kempston** nos dois conectores (a maioria dos jogos) — **Kempston + Cursor** (DB9-2 atua como as teclas 5 6 7 8 e 0) — **Interface 2** (DB9-1 = Sinclair 1, teclas 6-0; DB9-2 = Sinclair 2, teclas 1-5)"],
@@ -192,8 +201,10 @@ module.exports = {
       ["LNES", "Que conector é o comando 1; se o botão de disparo é **A** (predefinição) ou B"],
       ["LMega", "Que conector é o comando 1"],
       ["LNext", "Sem menu F4: DB9-1 é o joystick esquerdo do Next, DB9-2 o direito. O seu tipo (Kempston, Sinclair, cursor ...) escolhe-se no NextZXOS."],
+      ["LDoom, LQuake", "Sem menu F4: todos os joysticks e comandos atuam em conjunto"],
     ], [18, 82]],
-    ["p", "Os comandos das consolas têm mais botões do que um joystick. O joystick dá as direções e um botão; os outros botões estão no teclado (secções 12 e 13). Um jogo de consola pode ser jogado com o teclado e um joystick, ou com o botão do joystick e as teclas junto da sua outra mão."],
+    ["p", "Os comandos das consolas têm mais botões do que um joystick. Um joystick dá as direções e um botão; os outros botões estão no teclado (secções 12 e 13). Com a placa de comandos (abaixo) podem usar-se comandos verdadeiros."],
+    ["p", "**Placa de comandos.** A placa de comandos opcional acrescenta dois conectores para **comandos Sega Mega Drive** de 3 ou 6 botões (um joystick do tipo Atari também funciona aí). O LNES, o LMega, o LDoom e o LQuake usam os comandos com todos os botões; no LNES e no LMega, F4 troca os conectores de comando 1 e 2 juntamente com os conectores DB9. No menu de máquinas, na lista de ficheiros e nos menus F3 / F4 qualquer joystick e qualquer comando move a seleção: Cima / Baixo move, Esquerda / Direita muda de página, o botão (num comando A, C ou Start) é Enter, o B de um comando volta atrás. No LNES, LMega, LDoom e LQuake, o botão **Mode** de um comando de 6 botões, mantido 2 segundos, volta ao menu de máquinas."],
 
     /* ------------------------------------------------------------ 9 */
     ["h1", "9. LSpectrum (ZX Spectrum 128K)"],
@@ -300,9 +311,10 @@ module.exports = {
       ["Select", "**Tab**", "**R**"],
       ["Start", "**Enter**", "**T**"],
     ], [28, 40, 32]],
+    ["p", "Um comando Mega Drive no conector de comando 1 / 2 (placa de comandos, secção 8) é o comando 1 / 2: **C** ou **Z** = A, **B** ou **Y** = B, **A** ou **X** = Select, **Start** = Start. Joysticks, comandos e teclas atuam em conjunto."],
     ["table", ["Tecla", "O que faz"], [
       ["**Alt + F5**", "O botão Reset da consola"],
-      ["**F4**", "Que conector é o comando 1; botão do joystick = A ou B"],
+      ["**F4**", "Que conector é o comando 1 (os conectores de comando também trocam); botão do joystick = A ou B"],
       ["**Print Screen**", "Guarda a imagem"],
     ], [34, 66]],
     ["ul", [
@@ -322,6 +334,7 @@ module.exports = {
       ["C", "**X** ou **Espaço**", "**G**"],
       ["Start", "**Enter**", "**T**"],
     ], [28, 40, 32]],
+    ["p", "Um comando Mega Drive no conector de comando 1 / 2 (placa de comandos, secção 8) é o comando 1 / 2 com todos os botões; um comando de 6 botões também o é para o jogo. **Mode**: um toque curto vai para o jogo; mantido 2 segundos volta ao menu de máquinas. Joysticks, comandos e teclas atuam em conjunto."],
     ["table", ["Tecla", "O que faz"], [
       ["**Alt + F5**", "O botão Reset da consola"],
       ["**F4**", "Que conector é o comando 1"],
@@ -335,7 +348,7 @@ module.exports = {
     ]],
     ["ul", [
       "Os jogos gravados dos cartuchos com pilha vão para `NAMEhhhh.SAV` ao lado do jogo, como no LNES.",
-      "Funcionam jogos até 4 MB. O comando é o de 3 botões. Print Screen e instantâneos não estão disponíveis.",
+      "Funcionam jogos até 4 MB. **Print Screen** guarda a imagem (o jogo continua). Os instantâneos não estão disponíveis.",
     ]],
 
     /* ------------------------------------------------------------ 14 */
@@ -398,14 +411,76 @@ module.exports = {
     ]],
 
     /* ------------------------------------------------------------ 15 */
-    ["h1", "15. Atualizar a placa"],
+    ["h1", "15. LDoom (Doom)"],
+    ["note", "O LDoom e o LQuake são as máquinas mais recentes. Precisam do firmware do ESP32 da segunda placa de E/S (secção 17). Quando esta edição foi escrita funcionavam na placa, mas tinham sido experimentados só por pouco tempo."],
+    ["p", "O LDoom joga o Doom, o Doom II e o Final Doom da id Software. Não é uma consola: é um pequeno computador próprio que corre o programa original do Doom. Os dados do jogo são um **ficheiro WAD**, e o ficheiro decide o jogo: `DOOM1.WAD` (a versão shareware), `DOOM.WAD`, `DOOMU.WAD` (Ultimate Doom), `DOOM2.WAD`, `PLUTONIA.WAD`, `TNT.WAD`. Só o ficheiro shareware pode ser partilhado; os outros têm de ser cópias suas."],
+    ["p", "Ponha os ficheiros WAD em qualquer lugar do cartão SD. Quando o LDoom arranca, abre-se a lista de ficheiros WAD: escolha um e carregue em **Enter**. O carregamento demora cerca de 10 segundos (o Doom II mais), e depois o Doom arranca. **F12** abre de novo a lista; outro WAD recomeça o jogo. As definições (`LDOOM.CFG`) e os jogos gravados ficam ao lado do ficheiro WAD."],
+    ["table", ["Botão (comando ou joystick)", "No jogo", "Nos menus do Doom"], [
+      ["Cima / Baixo", "Avançar / recuar", "Escolher"],
+      ["Esquerda / Direita", "Rodar", "Mudar uma definição"],
+      ["B (botão do joystick)", "Disparar", "Enter (sim)"],
+      ["C", "Usar (portas, interruptores)", "Voltar (não)"],
+      ["A (mantido)", "Correr", ""],
+      ["X / Z", "Passo lateral esquerda / direita", ""],
+      ["Y", "Arma seguinte", ""],
+      ["Start", "Menu do Doom", "Voltar"],
+      ["Mode, curto", "O menu do LDoom (abaixo)", ""],
+      ["Mode, mantido 2 s", "Voltar ao menu de máquinas", ""],
+    ], [30, 36, 34]],
+    ["p", "Todos os joysticks e comandos atuam em conjunto. Um comando de 3 botões não tem botão Mode: **Start + A** abre o menu do LDoom. Um joystick só tem o botão de disparo; as portas abrem-se com a **barra de espaço** do teclado."],
+    ["h2", "O menu do LDoom (códigos de batota)"],
+    ["p", "Uma lista dos códigos de batota do Doom com o que fazem; escolher uma entrada escreve o código para o Doom. **Cima / Baixo** escolhe, **Esquerda / Direita** muda um valor, **B** (ou A, C, Enter) aplica, **Start** ou **Mode** fecha. O jogo pausa enquanto o menu está aberto. Os códigos só funcionam num jogo, não nas demos. No teclado, **Home** abre o menu; os códigos também podem ser escritos diretamente."],
+    ["table", ["Código", "O que faz"], [
+      ["TAB", "Mapa automático"],
+      ["IDDQD", "Modo deus (ligado / desligado)"],
+      ["IDKFA", "Todas as armas, munições e chaves"],
+      ["IDFA", "Armas e munições"],
+      ["IDSPISPOPD / IDCLIP", "Atravessar paredes (Doom / Doom II)"],
+      ["IDDT", "Mapa completo"],
+      ["IDBEHOLD...", "Invulnerabilidade, berserk, invisibilidade, fato antirradiação, mapa do computador ou óculos de luz (Esquerda / Direita: qual)"],
+      ["IDCHOPPERS", "Motosserra"],
+      ["IDCLEV", "Saltar para um nível (Esquerda / Direita: qual)"],
+      ["IDMUS", "A música de um nível"],
+      ["IDMYPOS", "Mostra a posição"],
+      ["F6 / F9", "Gravação rápida / carregamento rápido"],
+    ], [34, 66]],
+    ["h2", "Teclas"],
+    ["p", "Funcionam as teclas próprias do Doom: setas, **Ctrl** dispara, **Espaço** usa, **Alt** passo lateral, **Shift** correr, **1** a **7** armas, **Tab** mapa, **Esc** menu, **F1** a **F11** as funções do Doom (ajuda, gravar, carregar ...). **F12** = a lista de ficheiros WAD, **F3** = Bluetooth (secção 7), **Print Screen** guarda a imagem ao lado do ficheiro WAD, **Ctrl + Alt + Del** = menu de máquinas."],
+
+    /* ------------------------------------------------------------ 16 */
+    ["h1", "16. LQuake (Quake II)"],
+    ["p", "O LQuake joga o Quake II da id Software num computador próprio, com unidades de desenho na FPGA que ajudam o seu processador a desenhar a imagem 3D. Os dados do jogo não fazem parte do L: use os ficheiros da demo do Quake II (de distribuição livre) ou o seu próprio jogo completo."],
+    ["h2", "Os ficheiros do Quake II (uma vez)"],
+    ["ol", [
+      "No cartão SD crie a pasta `QUAKE2` e dentro dela a pasta `baseq2`.",
+      "Copie `pak0.pak` para `QUAKE2/baseq2`: o da demo, ou `pak0.pak`, `pak1.pak` e `pak2.pak` do seu jogo completo (da pasta `baseq2` do jogo instalado).",
+      "Crie estas pastas vazias, porque o jogo não consegue criar pastas: `QUAKE2/baseq2/save/current`, `QUAKE2/baseq2/save/save0` a `save14` e `QUAKE2/baseq2/scrnshot`.",
+    ]],
+    ["p", "O LQuake arranca no menu principal do Quake II: **Game → Easy** (ou Medium, Hard) começa um jogo novo, **Game → Load game** continua um gravado. Carregar um nível demora algum tempo: uma barra no fundo da imagem mostra o progresso (em megabytes da primeira vez que um nível é carregado, depois em percentagem). As definições (`config.cfg`) e os jogos gravados são escritos em `QUAKE2/baseq2`."],
+    ["table", ["Botão (comando ou joystick)", "No jogo", "Nos menus do Quake II"], [
+      ["Cima / Baixo", "Avançar / recuar", "Escolher"],
+      ["Esquerda / Direita", "Rodar", "Mudar uma definição"],
+      ["B (botão do joystick)", "Atacar", "Enter"],
+      ["C", "Saltar", "Voltar"],
+      ["A", "Agachar", ""],
+      ["X / Z", "Passo lateral esquerda / direita", ""],
+      ["Y", "Arma seguinte (mantido 1 s: inventário)", ""],
+      ["Start", "Menu do Quake II", "Voltar"],
+      ["Mode, curto", "O menu do LQuake (abaixo)", ""],
+      ["Mode, mantido 2 s", "Voltar ao menu de máquinas", ""],
+    ], [30, 36, 34]],
+    ["p", "**O menu do LQuake** lista os códigos de batota do Quake II: modo deus, atravessar paredes, os monstros ignoram-no, tudo / todas as armas / munições / saúde / armadura, um objeto (Esquerda / Direita: qual) e saltar para um nível (Esquerda / Direita: qual; só os níveis do cartão). **Cima / Baixo** escolhe, **B** (ou A, C, Enter) aplica, **Start** ou **Mode** fecha; o jogo pausa enquanto está aberto. No teclado, **Home** abre-o. Os mesmos comandos podem ser escritos na consola do Quake II (`): `god`, `noclip`, `notarget`, `give all`, `map base2` ..."],
+    ["p", "No teclado funcionam as teclas próprias do Quake II, como num PC (` abre a sua consola). **F3** = Bluetooth (secção 7), **Print Screen** guarda a imagem como `QUAKE2/SCRNnnnn.BMP` (o jogo para um momento), **Ctrl + Alt + Del** = menu de máquinas. F12 não tem função no LQuake."],
+
+    /* ------------------------------------------------------------ 17 */
+    ["h1", "17. Atualizar a placa"],
     ["p", "As atualizações são ficheiros da pasta `INSTALL` da transferência do projeto. Só são precisas quando é publicada uma nova versão."],
     ["h2", "O ESP32 (lista de ficheiros, Bluetooth)"],
     ["ol", [
       "Tire `LESP32.BIN` de `ESP32_UPDATE/v1` (primeira placa de E/S: o ESP32 é uma pequena placa de encaixe) ou de `ESP32_UPDATE/v2` (segunda placa de E/S: conector USB-C na placa).",
       "Copie-o para a pasta raiz do cartão SD, ponha o cartão e ligue. A atualização corre sozinha.",
     ]],
-    ["p", "O LNES, o LMega e o LNext precisam deste firmware: faça-o antes de os instalar."],
+    ["p", "O LNES, o LMega, o LNext, o LDoom e o LQuake precisam deste firmware: faça-o antes de os instalar. O LDoom e o LQuake só funcionam com a segunda placa de E/S (`v2`)."],
     ["h2", "O menu de máquinas"],
     ["ol", [
       "Tire `LUPDATE.BIN` de `MENU_UPDATE/10cl025`.",
@@ -416,8 +491,8 @@ module.exports = {
     ["note", "Use apenas o ficheiro de `MENU_UPDATE/10cl025`. Um ficheiro de menu feito para outra placa deixa a placa sem conseguir arrancar; tem então de ser gravada de novo com um cabo de programação."],
     ["p", "As próprias máquinas são atualizadas instalando os seus ficheiros `.LMC` mais recentes (secção 4)."],
 
-    /* ------------------------------------------------------------ 16 */
-    ["h1", "16. Se algo não funcionar"],
+    /* ------------------------------------------------------------ 18 */
+    ["h1", "18. Se algo não funcionar"],
     ["table", ["Problema", "O que fazer"], [
       ["Sem imagem depois de F8", "O monitor não aceita 50 Hz: carregue de novo em F8."],
       ["A lista de ficheiros está vazia", "O cartão tem de ser FAT32 ou FAT16, não exFAT. Carregue de novo em F12 depois de trocar o cartão. A lista só mostra os ficheiros que a máquina em funcionamento pode usar."],
@@ -432,6 +507,8 @@ module.exports = {
       ["Um jogo do Atari bloqueia no arranque", "Carregue de novo o .atr e responda **F1** (No BASIC)."],
       ["O LNext mostra um erro ao arrancar, ou não há imagem", "A pasta `ZXNEXT` tem de conter a distribuição completa do Spectrum Next, num cartão FAT32 (secção 14). Sem imagem: carregue em F8."],
       ["Um jogo de consola é recusado", "LNES: o seu tipo de cartucho não está incluído. LMega: jogos acima de 4 MB e jogos com chips adicionais no cartucho não correm."],
+      ["o LDoom não mostra ficheiros WAD", "Os ficheiros têm de terminar em `.wad`. O LDoom precisa do firmware do ESP32 da segunda placa de E/S (secção 17)."],
+      ["o LQuake diz **No folder QUAKE2**, ou gravar não funciona", "A pasta `QUAKE2/baseq2` com `pak0.pak` e as pastas de gravação vazias têm de estar no cartão (secção 16)."],
     ], [38, 62]],
   ],
 };

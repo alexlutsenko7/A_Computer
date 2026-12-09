@@ -51,6 +51,16 @@ int32_t file_put(const char *pc_name, const char *pc_buf, uint32_t ui32_len);
 /* the map (or demo) the server runs or loads, "" while it runs none */
 const char *sv_map(void);
 
+/* ---- lq_cheat.c: the LQuake menu (cheat commands) ---- */
+/* the menu is open */
+extern uint32_t g_ui32_cheat_open;
+/* open (while a level runs) / close; buttons pressed (PAD_* bits) or a key (Quake II's number) while open */
+void cheat_toggle(void);
+void cheat_buttons(uint32_t ui32_pressed);
+void cheat_key(int32_t i32_key);
+/* the menu over the frame being drawn */
+void cheat_draw(uint8_t *pui8_frame);
+
 /* ---- lq_load.c: the loading bar ---- */
 /* bytes that came from the card (counted while Quake II loads; the bar redrawn now and then) */
 void load_bytes(uint32_t ui32_bytes);

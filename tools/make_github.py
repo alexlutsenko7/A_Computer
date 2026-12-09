@@ -224,8 +224,8 @@ folder of the card and switch the board on. A menu file for the other board leav
 
 Step by step and in your language: <language>/L_Installation_Guide_<language>.pdf.
 Keys, menus, joysticks: <language>/L_User_Manual_<language>.pdf.
-Languages: EN English, SP Espanol, PT Portugues, DE Deutsch, UA Ukrainska, RU Russkiy, CN Zhongwen, KR Hangugeo,
-JP Nihongo.
+Languages: EN English, SP Espanol, PT Portugues, DE Deutsch, FR Francais, UA Ukrainska, RU Russkiy, CN Zhongwen,
+KR Hangugeo, JP Nihongo.
 
 LDoom needs a Doom WAD file anywhere on the card (DOOM1.WAD of the shareware Doom, or your own DOOM.WAD /
 DOOM2.WAD ...). LQuake needs the folder QUAKE2/baseq2 with pak0.pak (the Quake II demo's, or your own full game's

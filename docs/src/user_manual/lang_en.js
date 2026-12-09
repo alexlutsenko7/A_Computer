@@ -4,12 +4,12 @@
 /* ['table', header, rows, column widths in percent] */
 module.exports = {
   title: "L — User Manual",
-  subtitle: "One board, your choice of classic machines: ZX Spectrum 128K, Commodore 64, Atari 800XL / 130XE, Nintendo Entertainment System, Sega Mega Drive and ZX Spectrum Next. How to connect it, choose the machines and play. Edition of 23 November 2026.",
+  subtitle: "One board, your choice of classic machines: ZX Spectrum 128K, Commodore 64, Atari 800XL / 130XE, Nintendo Entertainment System, Sega Mega Drive, ZX Spectrum Next, and the games Doom and Quake II. How to connect it, choose the machines and play. Edition of 9 December 2026.",
   page: "page",
   blocks: [
     /* ------------------------------------------------------------ 1 */
     ["h1", "1. What L is"],
-    ["p", "L is a small board set that becomes one of several classic home computers and game consoles. When you switch it on it shows the **machine menu**. You choose a machine, and a moment later the board is that machine: a ZX Spectrum, a Commodore 64, an Atari, a Nintendo console, a Sega console or a ZX Spectrum Next. It is not an emulator program on a PC; the chips of the old machine are rebuilt inside the board."],
+    ["p", "L is a small board set that becomes one of several classic home computers and game consoles. When you switch it on it shows the **machine menu**. You choose a machine, and a moment later the board is that machine: a ZX Spectrum, a Commodore 64, an Atari, a Nintendo console, a Sega console or a ZX Spectrum Next. Two more machines are small computers of their own that run id Software's Doom and Quake II. It is not an emulator program on a PC; the chips of the old machine are rebuilt inside the board."],
     ["p", "Games and programs come from a microSD card. A file list on the screen replaces the tape recorder, the disk drive and the cartridge slot. The picture goes to a VGA monitor, the sound to the audio socket or to Bluetooth headphones."],
     ["table", ["Machine", "What it is", "Files it uses"], [
       ["**LSpectrum**", "ZX Spectrum 128K (also runs 48K programs)", ".tap .tzx (tapes), .z80 (snapshots)"],
@@ -19,6 +19,8 @@ module.exports = {
       ["**LNES**", "Nintendo Entertainment System", ".nes (cartridges)"],
       ["**LMega**", "Sega Mega Drive / Genesis", ".md .gen .bin .smd (cartridges)"],
       ["**LNext**", "ZX Spectrum Next", "The Spectrum Next's own files in the folder `ZXNEXT` (section 14)"],
+      ["**LDoom**", "Doom, Doom II, Final Doom (section 15)", ".wad (the game's data)"],
+      ["**LQuake**", "Quake II (section 16)", "Quake II's files in the folder `QUAKE2`"],
     ], [18, 36, 46]],
     ["p", "The board keeps **three machines** at a time. Which three is your choice: every machine is a file on the SD card, and you can put any of them in place of another in about 15 seconds (section 4)."],
     ["note", "The board set comes without games and other programs, and without the Commodore 64 ROMs. Section 5 says what each machine needs."],
@@ -29,6 +31,7 @@ module.exports = {
       ["VGA", "Monitor", "The picture starts at 640 x 480, 60 Hz (L64: 800 x 600, 60 Hz), which every monitor accepts."],
       ["USB keyboard socket", "A PC keyboard", "A normal USB keyboard. On the first I/O board it plugs into the small keyboard module."],
       ["DB9-1, DB9-2", "Joysticks", "Atari / Commodore type with one fire button. Which socket is which player: section 8."],
+      ["Pad sockets 1, 2", "Sega Mega Drive pads", "Only with the optional pad board: pads with 3 or 6 buttons (section 8)."],
       ["3.5 mm audio socket", "Amplifier or active speakers", "Line level, the same sound on both channels. Not for headphones directly."],
       ["microSD socket", "SD card", "FAT32 or FAT16, **not exFAT** (section 5). The card can be changed at any time."],
       ["Bluetooth", "Headphones or a speaker", "No cable: paired once with F3 (section 7)."],
@@ -57,7 +60,7 @@ module.exports = {
       ["**Up / Down** (keypad 8 / 2)", "Moves the highlight"],
       ["**Enter** (keypad Enter)", "Starts the highlighted machine"],
       ["**1**, **2**, **3**", "Starts that machine at once"],
-      ["Joystick (either socket)", "Up / down moves, fire starts"],
+      ["Joystick or pad (any socket)", "Up / down moves, the button starts (pad: A, C or Start)"],
       ["**F3**", "Bluetooth audio menu (section 7)"],
       ["**F4**", "Copies files between a computer and the SD card over Wi-Fi (section 5)"],
       ["**F12**", "Installs a machine from the SD card (section 4)"],
@@ -82,8 +85,9 @@ module.exports = {
     ["table", ["If ...", "Then ..."], [
       ["the list of machines is empty", "The folder must be named `MACHINES`, in the top folder of the card, and the card must be FAT32 or FAT16."],
       ["the power fails while installing", "That position shows **(empty)**. Install the machine again. The menu and the other two positions are not touched."],
-      ["LNES or LMega starts but shows no list of games", "The ESP32 needs its newer firmware: section 15."],
-      ["LNext does not start", "Its files must be in the folder `ZXNEXT` on the card (section 14), and the ESP32 needs its newer firmware (section 15)."],
+      ["LNES or LMega starts but shows no list of games", "The ESP32 needs its newer firmware: section 17."],
+      ["LNext does not start", "Its files must be in the folder `ZXNEXT` on the card (section 14), and the ESP32 needs its newer firmware (section 17)."],
+      ["LDoom or LQuake shows no files or stops at once", "They need the ESP32 firmware of the second I/O board (section 17) and their game files on the card (sections 15 and 16)."],
     ], [40, 60]],
     ["note", "Installing a machine never changes the files on the SD card. Installing L64 again keeps the C64 ROMs you put in (section 5)."],
 
@@ -101,6 +105,8 @@ module.exports = {
       "  NES/         .nes                             ",
       "  MegaDrive/   .md .gen .bin .smd               ",
       "  ZXNEXT/      the Spectrum Next's files        ",
+      "  Doom/        .wad                             ",
+      "  QUAKE2/      Quake II's files (section 16)    ",
     ]],
     ["p", "Please respect the copyright: use only software and ROMs you are allowed to use. A game is not free just because it is old. Many old programs may be shared with their authors' permission, others may not."],
     ["table", ["Machine", "Needs before it starts", "Programs"], [
@@ -110,6 +116,8 @@ module.exports = {
       ["LNES", "Nothing", ".nes"],
       ["LMega", "Nothing", ".md, .gen, .bin, .smd"],
       ["LNext", "**The Spectrum Next's files, once** (section 14)", "Whatever a Spectrum Next runs, from the folder `ZXNEXT`"],
+      ["LDoom", "Nothing", "Doom's `.wad` files (section 15)"],
+      ["LQuake", "**Quake II's files, once** (section 16)", "Quake II, from the folder `QUAKE2`"],
     ], [22, 38, 40]],
     ["h2", "The Commodore 64 ROMs (once)"],
     ["p", "The C64's built-in programs are copyrighted and are not part of L. Use copies you are entitled to: read from a C64 and a 1541 you own, or licensed ones."],
@@ -118,8 +126,6 @@ module.exports = {
       "Start **L64** in the machine menu. The ROMs are copied into the board (a few seconds, shown on the screen) and the C64 starts.",
       "From then on the C64 starts without the card. If a file is missing, the screen says where to put it. Without the 1541 file the C64 runs, but has no disk drive.",
     ]],
-
-    /* ------------------------------------------------------------ 6 */
     ["h2", "Copying files over Wi-Fi (F4 in the machine menu)"],
     ["p", "The card does not have to come out to get new games. In the machine menu, **F4** joins the board to your Wi-Fi network; a computer in the same network can then read and write the card's files."],
     ["ol", [
@@ -140,6 +146,8 @@ module.exports = {
       "Bluetooth sound is off while this screen is open and comes back afterwards.",
       "The board takes the date and time from the internet. Without it, the screen says that the clock is unavailable and new files get the date 1980.",
     ]],
+
+    /* ------------------------------------------------------------ 6 */
     ["h1", "6. Keys that work in every machine"],
     ["table", ["Key", "What it does"], [
       ["**F12** (also keypad **/** or **NumLock**)", "Opens / closes the list of files on the SD card"],
@@ -148,9 +156,9 @@ module.exports = {
       ["**Ctrl + Alt + Del**", "Back to the machine menu"],
       ["**F2**", "Computers only: saves a snapshot of the whole machine, to continue later exactly there. Asks for a name."],
       ["**F8**", "Computers: swaps the picture between 60 Hz and the machine's own 50 Hz. It is 60 Hz after every start. If the monitor shows nothing, press F8 again. LMega: section 13. LNES: no function."],
-      ["**Print Screen**", "Saves the picture as `SCRNnnnn.BMP` in the folder the file list is in (not in LMega)"],
+      ["**Print Screen**", "Saves the picture as `SCRNnnnn.BMP` in the folder the file list is in (LQuake: in the folder `QUAKE2`)"],
     ], [34, 66]],
-    ["note", "LNext has its own keys (section 14). Of the keys above only F12, F3, F8 and Ctrl + Alt + Del work there."],
+    ["note", "LNext, LDoom and LQuake have their own keys (sections 14 to 16). Of the keys above, LNext uses only F12, F3, F8 and Ctrl + Alt + Del; LDoom and LQuake use F3, Print Screen and Ctrl + Alt + Del (LDoom also F12)."],
     ["p", "Short messages (for example **Speed: turbo**) appear for a few seconds on the bottom line of the picture. While a menu or the file list is open, the machine itself sees no keys."],
     ["h2", "The file list"],
     ["p", "The list shows folders first, then the files the running machine can use, white on blue over the picture."],
@@ -161,6 +169,7 @@ module.exports = {
       ["**Esc**, **Backspace**", "Up one folder; in the top folder closes the list"],
       ["**F12**", "Closes the list"],
       ["**F2**", "Saves a snapshot into this folder (computers)"],
+      ["Joystick or pad", "Up / Down move, Left / Right one page, the button (pad: A, C or Start) = Enter, a pad's B = back"],
     ], [44, 56]],
     ["p", "When a name is asked for, type up to 8 letters or digits. **Backspace** deletes, **Enter** saves, **Esc** cancels. A name that already exists is refused."],
 
@@ -185,7 +194,7 @@ module.exports = {
     ["p", "The board remembers the device and reconnects by itself when both are switched on. The connection stays when you change machines. Bluetooth delays the sound by about 0.2 seconds: fine for music, noticeable in fast games."],
 
     /* ------------------------------------------------------------ 8 */
-    ["h1", "8. Joysticks (F4)"],
+    ["h1", "8. Joysticks and pads (F4)"],
     ["p", "Any Atari / Commodore type joystick with a 9-pin plug works. F4 opens the joystick menu: Up / Down, **Enter** selects, F4 or Esc closes."],
     ["table", ["Machine", "Choices (the first is the one after a start)"], [
       ["LSpectrum", "**Kempston** on both sockets (most games) — **Kempston + Cursor** (DB9-2 acts as the keys 5 6 7 8 and 0) — **Interface 2** (DB9-1 = Sinclair 1, keys 6-0; DB9-2 = Sinclair 2, keys 1-5)"],
@@ -194,8 +203,10 @@ module.exports = {
       ["LNES", "Which socket is controller 1; whether the fire button is **A** (default) or B"],
       ["LMega", "Which socket is pad 1"],
       ["LNext", "No F4 menu: DB9-1 is the Next's left joystick, DB9-2 its right one. Their type (Kempston, Sinclair, cursor ...) is chosen in NextZXOS."],
+      ["LDoom, LQuake", "No F4 menu: all joysticks and pads act together"],
     ], [18, 82]],
-    ["p", "The consoles' pads have more buttons than a joystick. The joystick gives the directions and one button; the other buttons are on the keyboard (sections 12 and 13). A console game can be played with the keyboard and one joystick, or with the joystick's button and the keys next to your other hand."],
+    ["p", "The consoles' pads have more buttons than a joystick. A joystick gives the directions and one button; the other buttons are on the keyboard (sections 12 and 13). With the pad board (below) real pads can be used instead."],
+    ["p", "**Pad board.** The optional pad board adds two sockets for **Sega Mega Drive pads** with 3 or 6 buttons (an Atari type joystick works there too). LNES, LMega, LDoom and LQuake use the pads with all their buttons; in LNES and LMega, F4 swaps pad sockets 1 and 2 together with the DB9 sockets. In the machine menu, the file list and the F3 / F4 menus every joystick and pad moves the selection: Up / Down move, Left / Right turn a page, the button (on a pad A, C or Start) is Enter, a pad's B goes back. In LNES, LMega, LDoom and LQuake a 6-button pad's **Mode** button held for 2 seconds returns to the machine menu."],
 
     /* ------------------------------------------------------------ 9 */
     ["h1", "9. LSpectrum (ZX Spectrum 128K)"],
@@ -302,9 +313,10 @@ module.exports = {
       ["Select", "**Tab**", "**R**"],
       ["Start", "**Enter**", "**T**"],
     ], [28, 40, 32]],
+    ["p", "A Mega Drive pad in pad socket 1 / 2 (pad board, section 8) is controller 1 / 2: **C** or **Z** = A, **B** or **Y** = B, **A** or **X** = Select, **Start** = Start. Joysticks, pads and keys act together."],
     ["table", ["Key", "What it does"], [
       ["**Alt + F5**", "The console's Reset button"],
-      ["**F4**", "Which socket is controller 1; joystick button = A or B"],
+      ["**F4**", "Which socket is controller 1 (the pad sockets swap too); joystick button = A or B"],
       ["**Print Screen**", "Saves the picture"],
     ], [34, 66]],
     ["ul", [
@@ -324,6 +336,7 @@ module.exports = {
       ["C", "**X** or **Space**", "**G**"],
       ["Start", "**Enter**", "**T**"],
     ], [28, 40, 32]],
+    ["p", "A Mega Drive pad in pad socket 1 / 2 (pad board, section 8) is pad 1 / 2 with all its buttons; a 6-button pad is one for the game too. **Mode**: a short press goes to the game, held for 2 seconds it returns to the machine menu. Joysticks, pads and keys act together."],
     ["table", ["Key", "What it does"], [
       ["**Alt + F5**", "The console's Reset button"],
       ["**F4**", "Which socket is pad 1"],
@@ -337,7 +350,7 @@ module.exports = {
     ]],
     ["ul", [
       "Saved games of cartridges with a battery go into `NAMEhhhh.SAV` beside the game, as in LNES.",
-      "Games up to 4 MB work. The pad is the 3-button one. Print Screen and snapshots are not available.",
+      "Games up to 4 MB work. **Print Screen** saves the picture (the game keeps running). Snapshots are not available.",
     ]],
 
     /* ------------------------------------------------------------ 14 */
@@ -400,14 +413,76 @@ module.exports = {
     ]],
 
     /* ------------------------------------------------------------ 15 */
-    ["h1", "15. Updating the board"],
+    ["h1", "15. LDoom (Doom)"],
+    ["note", "LDoom and LQuake are the newest machines. They need the ESP32 firmware of the second I/O board (section 17). When this edition was written they ran on the board, but had been tried only briefly."],
+    ["p", "LDoom plays id Software's Doom, Doom II and Final Doom. It is not a console: it is a small computer of its own that runs Doom's original program. The game's data is a **WAD file**, and the file decides the game: `DOOM1.WAD` (the shareware version), `DOOM.WAD`, `DOOMU.WAD` (Ultimate Doom), `DOOM2.WAD`, `PLUTONIA.WAD`, `TNT.WAD`. Only the shareware file may be passed on; the others must be your own copies."],
+    ["p", "Put WAD files anywhere on the SD card. When LDoom starts, the list of WAD files opens: choose one and press **Enter**. Loading takes about 10 seconds (Doom II longer), then Doom starts. **F12** opens the list again; another WAD starts the game anew. Settings (`LDOOM.CFG`) and saved games are kept beside the WAD file."],
+    ["table", ["Button (pad or joystick)", "In the game", "In Doom's menus"], [
+      ["Up / Down", "Forward / back", "Choose"],
+      ["Left / Right", "Turn", "Change a setting"],
+      ["B (joystick button)", "Fire", "Enter (yes)"],
+      ["C", "Use (doors, switches)", "Back (no)"],
+      ["A (held)", "Run", ""],
+      ["X / Z", "Strafe left / right", ""],
+      ["Y", "Next weapon", ""],
+      ["Start", "Doom's menu", "Back"],
+      ["Mode, short", "The LDoom menu (below)", ""],
+      ["Mode, held 2 s", "Back to the machine menu", ""],
+    ], [30, 36, 34]],
+    ["p", "All joysticks and pads act together. A 3-button pad has no Mode button: **Start + A** opens the LDoom menu. A joystick has only its fire button; doors open with the keyboard's **Space**."],
+    ["h2", "The LDoom menu (cheat codes)"],
+    ["p", "A list of Doom's cheat codes with what they do; choosing an entry types the code for Doom. **Up / Down** choose, **Left / Right** change a value, **B** (or A, C, Enter) applies, **Start** or **Mode** closes. The game pauses while the menu is open. The codes work only in a game, not in the demos. On the keyboard **Home** opens the menu; the codes can also be typed directly."],
+    ["table", ["Code", "What it does"], [
+      ["TAB", "Automap"],
+      ["IDDQD", "God mode (on / off)"],
+      ["IDKFA", "All weapons, ammunition and keys"],
+      ["IDFA", "Weapons and ammunition"],
+      ["IDSPISPOPD / IDCLIP", "Walk through walls (Doom / Doom II)"],
+      ["IDDT", "Full map"],
+      ["IDBEHOLD...", "Invulnerability, berserk, invisibility, radiation suit, computer map or light goggles (Left / Right: which)"],
+      ["IDCHOPPERS", "Chainsaw"],
+      ["IDCLEV", "Warp to a level (Left / Right: which)"],
+      ["IDMUS", "The music of a level"],
+      ["IDMYPOS", "Shows the position"],
+      ["F6 / F9", "Quick save / quick load"],
+    ], [34, 66]],
+    ["h2", "Keys"],
+    ["p", "Doom's own keys work: cursor keys, **Ctrl** fire, **Space** use, **Alt** strafe, **Shift** run, **1** to **7** weapons, **Tab** automap, **Esc** menu, **F1** to **F11** Doom's functions (help, save, load ...). **F12** = the list of WAD files, **F3** = Bluetooth (section 7), **Print Screen** saves the picture beside the WAD file, **Ctrl + Alt + Del** = machine menu."],
+
+    /* ------------------------------------------------------------ 16 */
+    ["h1", "16. LQuake (Quake II)"],
+    ["p", "LQuake plays id Software's Quake II on a computer of its own, with drawing units in the FPGA that help its processor draw the 3D picture. The game's data is not part of L: use the files of the Quake II demo (free to share) or your own full game."],
+    ["h2", "Quake II's files (once)"],
+    ["ol", [
+      "On the SD card make the folder `QUAKE2` and in it the folder `baseq2`.",
+      "Copy `pak0.pak` into `QUAKE2/baseq2`: the demo's, or your full game's `pak0.pak`, `pak1.pak` and `pak2.pak` (from the folder `baseq2` of the installed game).",
+      "Make these empty folders, because the game cannot make folders itself: `QUAKE2/baseq2/save/current`, `QUAKE2/baseq2/save/save0` to `save14`, and `QUAKE2/baseq2/scrnshot`.",
+    ]],
+    ["p", "LQuake starts in Quake II's main menu: **Game → Easy** (or Medium, Hard) starts a new game, **Game → Load game** continues a saved one. Loading a level takes a while: a bar at the bottom of the picture shows how far it is (megabytes the first time a level loads, per cent after that). Settings (`config.cfg`) and saved games are written into `QUAKE2/baseq2`."],
+    ["table", ["Button (pad or joystick)", "In the game", "In Quake II's menus"], [
+      ["Up / Down", "Forward / back", "Choose"],
+      ["Left / Right", "Turn", "Change a setting"],
+      ["B (joystick button)", "Attack", "Enter"],
+      ["C", "Jump", "Back"],
+      ["A", "Crouch", ""],
+      ["X / Z", "Strafe left / right", ""],
+      ["Y", "Next weapon (held 1 s: inventory)", ""],
+      ["Start", "Quake II's menu", "Back"],
+      ["Mode, short", "The LQuake menu (below)", ""],
+      ["Mode, held 2 s", "Back to the machine menu", ""],
+    ], [30, 36, 34]],
+    ["p", "**The LQuake menu** lists Quake II's cheats: god mode, walking through walls, monsters ignoring you, everything / all weapons / ammunition / health / armor, one item (Left / Right: which) and going to a level (Left / Right: which; only the levels on the card). **Up / Down** choose, **B** (or A, C, Enter) applies, **Start** or **Mode** closes; the game pauses while it is open. On the keyboard **Home** opens it. The same commands can be typed in Quake II's console (`): `god`, `noclip`, `notarget`, `give all`, `map base2` ..."],
+    ["p", "On the keyboard Quake II's own keys work, as on a PC (` opens its console). **F3** = Bluetooth (section 7), **Print Screen** saves the picture as `QUAKE2/SCRNnnnn.BMP` (the game stops for a moment), **Ctrl + Alt + Del** = machine menu. F12 has no function in LQuake."],
+
+    /* ------------------------------------------------------------ 17 */
+    ["h1", "17. Updating the board"],
     ["p", "Updates are files in the folder `INSTALL` of the project's download. They are needed only when a new version is published."],
     ["h2", "The ESP32 (file list, Bluetooth)"],
     ["ol", [
       "Take `LESP32.BIN` from `ESP32_UPDATE/v1` (first I/O board: the ESP32 is a small plug-in board) or `ESP32_UPDATE/v2` (second I/O board: USB-C socket on the board).",
       "Copy it to the top folder of the SD card, put the card in and switch on. The update runs by itself.",
     ]],
-    ["p", "LNES, LMega and LNext need this firmware: do it before you install them."],
+    ["p", "LNES, LMega, LNext, LDoom and LQuake need this firmware: do it before you install them. LDoom and LQuake work only with the second I/O board (`v2`)."],
     ["h2", "The machine menu"],
     ["ol", [
       "Take `LUPDATE.BIN` from `MENU_UPDATE/10cl025`.",
@@ -418,8 +493,8 @@ module.exports = {
     ["note", "Use only the file from `MENU_UPDATE/10cl025`. A menu file made for a different board leaves the board unable to start; it then has to be written again with a programming cable."],
     ["p", "The machines themselves are updated by installing their newer `.LMC` files (section 4)."],
 
-    /* ------------------------------------------------------------ 16 */
-    ["h1", "16. If something does not work"],
+    /* ------------------------------------------------------------ 18 */
+    ["h1", "18. If something does not work"],
     ["table", ["Problem", "What to do"], [
       ["No picture after F8", "The monitor does not accept 50 Hz: press F8 again."],
       ["The file list is empty", "The card must be FAT32 or FAT16, not exFAT. Press F12 again after changing the card. The list shows only the files the running machine can use."],
@@ -434,6 +509,8 @@ module.exports = {
       ["An Atari game hangs at its start", "Load the .atr again and answer **F1** (No BASIC)."],
       ["LNext shows an error at its start, or no picture", "The folder `ZXNEXT` must hold the complete Spectrum Next distribution, on a FAT32 card (section 14). No picture: press F8."],
       ["A console game is refused", "LNES: its cartridge type is not built in. LMega: games above 4 MB and games with extra chips in the cartridge do not run."],
+      ["LDoom shows no WAD files", "The files must end in `.wad`. LDoom needs the ESP32 firmware of the second I/O board (section 17)."],
+      ["LQuake says **No folder QUAKE2**, or saving does not work", "The folder `QUAKE2/baseq2` with `pak0.pak` and the empty save folders must be on the card (section 16)."],
     ], [38, 62]],
   ],
 };

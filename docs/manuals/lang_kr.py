@@ -3,14 +3,14 @@
 
 INSTALL = dict(
     title='L — 설치 안내서',
-    subtitle='SD 카드로 L 보드의 머신을 설치하고 업데이트하기: ZX Spectrum 128K, Commodore 64, Atari 800XL / 130XE, Nintendo Entertainment System, Sega Mega Drive, ZX Spectrum Next. 2026년 11월 20일판.',
+    subtitle='SD 카드로 L 보드의 머신을 설치하고 업데이트하기: ZX Spectrum 128K, Commodore 64, Atari 800XL / 130XE, Nintendo Entertainment System, Sega Mega Drive, ZX Spectrum Next, Doom, Quake II. 2026년 12월 9일판.',
     blocks=[
         ('h1', '1. 이 폴더의 내용'),
         ('table', ['파일', '내용'], [
-            ['`MACHINES`', '머신, 각각 파일 하나(`.LMC`): LSpectrum, L64, LTari 800, LTari 130, LNES, LMega, LNext. 폴더 전체를 SD 카드에 복사하십시오.'],
+            ['`MACHINES`', '머신, 머신마다 파일 하나(`.LMC`): LSpectrum, L64, LTari 800, LTari 130, LNES, LMega, LNext, LDoom, LQuake. 폴더 전체를 SD 카드에 복사하십시오.'],
             ['`ESP32_UPDATE`', 'ESP32의 펌웨어 `LESP32.BIN`: 폴더 `v1`은 첫 번째 I/O 보드용, `v2`는 두 번째 I/O 보드용입니다.'],
             ['`MENU_UPDATE`', '머신 메뉴 자체: 폴더 `10cl025`의 `LUPDATE.BIN`.'],
-            ['`EN`, `SP`, `PT`, `DE`, `UA`, `RU`, `CN`, `KR`, `JP`', '이 안내서와 사용자 설명서의 9개 언어판.'],
+            ['`EN`, `SP`, `PT`, `DE`, `FR`, `UA`, `RU`, `CN`, `KR`, `JP`', '이 안내서와 사용자 설명서의 10개 언어판.'],
         ], [30, 70]),
         ('p', '보드 세트는 바로 쓸 수 있는 상태로 제공됩니다: ESP32는 프로그램되어 있고 보드는 머신 메뉴를 보여 줍니다. 보드는 한 번에 머신 세 개를 담습니다. 어떤 세 개인지는 사용자가 정하며 언제든 바꿀 수 있습니다.'),
         ('h1', '2. 준비물'),
@@ -33,6 +33,7 @@ INSTALL = dict(
             ['설치 중에 전원이 끊김', '그 자리는 **(empty)**로 표시됩니다. 머신을 다시 설치하십시오. 메뉴와 나머지 두 자리는 건드리지 않습니다.'],
             ['LNES나 LMega가 시작되지만 게임 목록이 나오지 않음', 'ESP32에 최신 펌웨어가 필요합니다: 4절.'],
             ['LNext가 시작되지 않음', '그 파일들이 카드의 `ZXNEXT` 폴더에 있어야 하며(5절), ESP32에 최신 펌웨어가 필요합니다(4절).'],
+            ['LDoom이나 LQuake가 파일을 보여 주지 않거나 바로 멈춤', '두 번째 I/O 보드의 ESP32 펌웨어(4절)와 카드의 게임 파일(5절)이 필요합니다.'],
         ], [40, 60]),
         ('note', '머신을 설치해도 SD 카드의 파일은 절대 바뀌지 않습니다. L64를 다시 설치해도 넣어 둔 C64 ROM은 그대로 남습니다(5절).'),
         ('h1', '4. 업데이트'),
@@ -42,7 +43,7 @@ INSTALL = dict(
             '`ESP32_UPDATE/v1`(첫 번째 I/O 보드: ESP32가 꽂아 쓰는 작은 보드) 또는 `ESP32_UPDATE/v2`(두 번째 I/O 보드: 보드에 USB-C 소켓이 있음)에서 `LESP32.BIN`을 가져옵니다.',
             'SD 카드의 최상위 폴더에 복사하고, 카드를 넣고 전원을 켭니다. 업데이트는 저절로 진행됩니다.',
         ]),
-        ('p', 'LNES, LMega, LNext에는 이 펌웨어가 필요합니다: 이 머신들을 설치하기 전에 해 두십시오.'),
+        ('p', 'LNES, LMega, LNext, LDoom, LQuake에는 이 펌웨어가 필요합니다: 이 머신들을 설치하기 전에 해 두십시오. LDoom과 LQuake는 두 번째 I/O 보드(`v2`)에서만 동작합니다.'),
         ('h2', '머신 메뉴'),
         ('ol', [
             '`MENU_UPDATE/10cl025`에서 `LUPDATE.BIN`을 가져옵니다.',
@@ -62,7 +63,10 @@ INSTALL = dict(
             ['LNES', '없음', '.nes'],
             ['LMega', '없음', '.md, .gen, .bin, .smd'],
             ['LNext', '**Spectrum Next의 파일, 한 번만**(아래)', 'Spectrum Next에서 실행되는 모든 것, `ZXNEXT` 폴더에서'],
+            ['LDoom', '없음', 'Doom의 `.wad` 파일, 카드 어디에나'],
+            ['LQuake', '**Quake II의 파일, 한 번만**(아래)', 'Quake II, `QUAKE2` 폴더에서'],
         ], [22, 38, 40]),
+        ('p', '**Doom**과 **Quake II**의 게임 데이터도 들어 있지 않습니다: 아래를 보십시오.'),
         ('h2', 'Commodore 64의 ROM(한 번만)'),
         ('p', 'C64의 내장 프로그램은 저작권이 있으며 L에 포함되어 있지 않습니다. 사용할 권리가 있는 사본을 쓰십시오: 본인 소유의 C64와 1541에서 읽어 낸 것이나 라이선스를 받은 것.'),
         ('ol', [
@@ -78,7 +82,14 @@ INSTALL = dict(
             '머신 메뉴에서 F12로 **LNext**를 설치하고(3절) 시작합니다.',
             '처음 시작할 때 Next는 화면을 시험하고 설정을 묻습니다. 설정은 카드에 저장됩니다. 그 뒤 NextZXOS가 메뉴를 보여 줍니다.',
         ]),
-        ('pre', 'SD 카드(예)\n  MACHINES/    머신 파일(.LMC)\n  ROMS/C64/    C64 ROM 파일 네 개\n  Spectrum/    .tap .tzx .z80\n  C64/         .d64 .prg .t64 .tap .a64\n  Atari/       .atr .xex .car .a8s\n  NES/         .nes\n  MegaDrive/   .md .gen .bin .smd\n  ZXNEXT/      Spectrum Next의 파일'),
+        ('h2', 'Doom과 Quake II(게임 데이터)'),
+        ('p', '**LDoom**: Doom의 WAD 파일을 카드 어디에나 복사하십시오: `DOOM1.WAD`(셰어웨어판, 자유롭게 배포 가능) 또는 본인의 `DOOM.WAD`, `DOOM2.WAD` 등. **LQuake**에는 `QUAKE2` 폴더가 필요합니다:'),
+        ('ol', [
+            'SD 카드에 `QUAKE2` 폴더를 만들고, 그 안에 `baseq2` 폴더를 만드십시오.',
+            '`pak0.pak`을 `QUAKE2/baseq2`에 복사하십시오: 데모의 것, 또는 정식 게임의 `pak0.pak`, `pak1.pak`, `pak2.pak`(설치된 게임의 `baseq2` 폴더에서).',
+            '게임이 스스로 폴더를 만들 수 없으므로 다음 빈 폴더들을 만드십시오: `QUAKE2/baseq2/save/current`, `QUAKE2/baseq2/save/save0`~`save14`, `QUAKE2/baseq2/scrnshot`.',
+        ]),
+        ('pre', 'SD 카드(예)\n  MACHINES/    머신 파일(.LMC)\n  ROMS/C64/    C64 ROM 파일 네 개\n  Spectrum/    .tap .tzx .z80\n  C64/         .d64 .prg .t64 .tap .a64\n  Atari/       .atr .xex .car .a8s\n  NES/         .nes\n  MegaDrive/   .md .gen .bin .smd\n  ZXNEXT/      Spectrum Next의 파일\n  Doom/        .wad\n  QUAKE2/      Quake II의 파일'),
         ('p', '폴더 이름은 자유롭게 정할 수 있고 폴더 안에 폴더를 둘 수 있습니다. 파일 목록은 폴더당 최대 320개 항목을 보여 주므로(두 번째 I/O 보드에서는 4,096개), 많은 파일은 하위 폴더로 나누어 두십시오.'),
         ('h1', '6. 빠른 확인'),
         ('table', ['할 일', '보여야 하는 것'], [
@@ -89,6 +100,8 @@ INSTALL = dict(
             ['**LNES** 또는 **LMega** 시작', '게임 목록이 열림'],
             ['**LNext** 시작', 'NextZXOS가 `ZXNEXT` 폴더에서 시작됨'],
             ['머신에서 **F8**', '화면이 60 Hz와 50 Hz 사이에서 전환됩니다'],
+            ['**LDoom** 시작', 'WAD 파일 목록이 열림'],
+            ['**LQuake** 시작', 'Quake II의 메인 메뉴'],
         ], [45, 55]),
         ('p', '그 밖의 모든 내용(키, 메뉴, 조이스틱, 불러오기와 저장)은 같은 폴더의 **사용자 설명서**에 있습니다.'),
     ])

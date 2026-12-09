@@ -3,14 +3,14 @@
 
 INSTALL = dict(
     title='L — Guia de instalação',
-    subtitle='Instalar e atualizar as máquinas da placa L a partir de um cartão SD: ZX Spectrum 128K, Commodore 64, Atari 800XL / 130XE, Nintendo Entertainment System, Sega Mega Drive e ZX Spectrum Next. Edição de 20 de novembro de 2026.',
+    subtitle='Instalar e atualizar as máquinas da placa L a partir de um cartão SD: ZX Spectrum 128K, Commodore 64, Atari 800XL / 130XE, Nintendo Entertainment System, Sega Mega Drive, ZX Spectrum Next, Doom e Quake II. Edição de 9 de dezembro de 2026.',
     blocks=[
         ('h1', '1. O que está nesta pasta'),
         ('table', ['Ficheiro', 'O que é'], [
-            ['`MACHINES`', 'As máquinas, um ficheiro cada (`.LMC`): LSpectrum, L64, LTari 800, LTari 130, LNES, LMega, LNext. Copie a pasta inteira para o cartão SD.'],
+            ['`MACHINES`', 'As máquinas, um ficheiro cada (`.LMC`): LSpectrum, L64, LTari 800, LTari 130, LNES, LMega, LNext, LDoom, LQuake. Copie a pasta inteira para o cartão SD.'],
             ['`ESP32_UPDATE`', 'O firmware do ESP32, `LESP32.BIN`: pasta `v1` para a primeira placa de E/S, `v2` para a segunda.'],
             ['`MENU_UPDATE`', 'O próprio menu de máquinas: `LUPDATE.BIN` na pasta `10cl025`.'],
-            ['`EN`, `SP`, `PT`, `DE`, `UA`, `RU`, `CN`, `KR`, `JP`', 'Este guia e o manual do utilizador em nove línguas.'],
+            ['`EN`, `SP`, `PT`, `DE`, `FR`, `UA`, `RU`, `CN`, `KR`, `JP`', 'Este guia e o manual do utilizador em dez línguas.'],
         ], [30, 70]),
         ('p', 'O seu conjunto de placas vem pronto: o ESP32 está programado e a placa mostra o menu de máquinas. A placa guarda três máquinas de cada vez. Escolhe quais três e pode trocá-las quando quiser.'),
         ('h1', '2. O que é necessário'),
@@ -33,6 +33,7 @@ INSTALL = dict(
             ['falta a corrente durante a instalação', 'Essa posição mostra **(empty)**. Instale a máquina de novo. O menu e as outras duas posições não são tocados.'],
             ['o LNES ou o LMega arranca mas não mostra a lista de jogos', 'O ESP32 precisa do firmware mais recente: secção 4.'],
             ['o LNext não arranca', 'Os seus ficheiros têm de estar na pasta `ZXNEXT` do cartão (secção 5), e o ESP32 precisa do firmware mais recente (secção 4).'],
+            ['o LDoom ou o LQuake não mostra ficheiros ou para logo', 'Precisam do firmware do ESP32 da segunda placa de E/S (secção 4) e dos seus ficheiros de jogo no cartão (secção 5).'],
         ], [40, 60]),
         ('note', 'Instalar uma máquina nunca altera os ficheiros do cartão SD. Instalar o L64 de novo mantém as ROM do C64 que lá pôs (secção 5).'),
         ('h1', '4. Atualizar'),
@@ -42,7 +43,7 @@ INSTALL = dict(
             'Tire `LESP32.BIN` de `ESP32_UPDATE/v1` (primeira placa de E/S: o ESP32 é uma pequena placa de encaixe) ou de `ESP32_UPDATE/v2` (segunda placa de E/S: conector USB-C na placa).',
             'Copie-o para a pasta raiz do cartão SD, ponha o cartão e ligue. A atualização corre sozinha.',
         ]),
-        ('p', 'O LNES, o LMega e o LNext precisam deste firmware: faça-o antes de os instalar.'),
+        ('p', 'O LNES, o LMega, o LNext, o LDoom e o LQuake precisam deste firmware: faça-o antes de os instalar. O LDoom e o LQuake só funcionam com a segunda placa de E/S (`v2`).'),
         ('h2', 'O menu de máquinas'),
         ('ol', [
             'Tire `LUPDATE.BIN` de `MENU_UPDATE/10cl025`.',
@@ -62,7 +63,10 @@ INSTALL = dict(
             ['LNES', 'Nada', '.nes'],
             ['LMega', 'Nada', '.md, .gen, .bin, .smd'],
             ['LNext', '**Os ficheiros do Spectrum Next, uma vez** (abaixo)', 'Tudo o que um Spectrum Next corre, a partir da pasta `ZXNEXT`'],
+            ['LDoom', 'Nada', 'Os ficheiros `.wad` do Doom, em qualquer lugar do cartão'],
+            ['LQuake', '**Os ficheiros do Quake II, uma vez** (abaixo)', 'O Quake II, a partir da pasta `QUAKE2`'],
         ], [22, 38, 40]),
+        ('p', 'Também não estão incluídos os dados de jogo do **Doom** e do **Quake II**: veja abaixo.'),
         ('h2', 'As ROM do Commodore 64 (uma vez)'),
         ('p', 'Os programas internos do C64 têm direitos de autor e não fazem parte do L. Use cópias a que tenha direito: lidas de um C64 e de uma 1541 seus, ou licenciadas.'),
         ('ol', [
@@ -78,7 +82,14 @@ INSTALL = dict(
             'Instale o **LNext** com F12 no menu de máquinas (secção 3) e inicie-o.',
             'No primeiro arranque o Next testa a imagem e pergunta pelas suas definições; guarda-as no cartão. Depois o NextZXOS mostra o seu menu.',
         ]),
-        ('pre', 'Cartão SD (exemplo)\n  MACHINES/    os ficheiros de máquina (.LMC)\n  ROMS/C64/    os quatro ficheiros ROM do C64\n  Spectrum/    .tap .tzx .z80\n  C64/         .d64 .prg .t64 .tap .a64\n  Atari/       .atr .xex .car .a8s\n  NES/         .nes\n  MegaDrive/   .md .gen .bin .smd\n  ZXNEXT/      os ficheiros do Spectrum Next'),
+        ('h2', 'Doom e Quake II (dados de jogo)'),
+        ('p', '**LDoom**: copie os ficheiros WAD do Doom para qualquer lugar do cartão: `DOOM1.WAD` (a versão shareware, de distribuição livre) ou os seus próprios `DOOM.WAD`, `DOOM2.WAD`, etc. O **LQuake** precisa da pasta `QUAKE2`:'),
+        ('ol', [
+            'No cartão SD crie a pasta `QUAKE2` e dentro dela a pasta `baseq2`.',
+            'Copie `pak0.pak` para `QUAKE2/baseq2`: o da demo, ou `pak0.pak`, `pak1.pak` e `pak2.pak` do seu jogo completo (da pasta `baseq2` do jogo instalado).',
+            'Crie estas pastas vazias, porque o jogo não consegue criar pastas: `QUAKE2/baseq2/save/current`, `QUAKE2/baseq2/save/save0` a `save14` e `QUAKE2/baseq2/scrnshot`.',
+        ]),
+        ('pre', 'Cartão SD (exemplo)\n  MACHINES/    os ficheiros de máquina (.LMC)\n  ROMS/C64/    os quatro ficheiros ROM do C64\n  Spectrum/    .tap .tzx .z80\n  C64/         .d64 .prg .t64 .tap .a64\n  Atari/       .atr .xex .car .a8s\n  NES/         .nes\n  MegaDrive/   .md .gen .bin .smd\n  ZXNEXT/      os ficheiros do Spectrum Next\n  Doom/        .wad\n  QUAKE2/      os ficheiros do Quake II'),
         ('p', 'As pastas podem ter qualquer nome e estar umas dentro das outras. Uma pasta mostra até 320 entradas na lista de ficheiros (4096 na segunda placa de E/S), por isso organize uma coleção grande em subpastas.'),
         ('h1', '6. Verificação rápida'),
         ('table', ['Faça isto', 'Deverá ver'], [
@@ -89,6 +100,8 @@ INSTALL = dict(
             ['Inicie o **LNES** ou o **LMega**', 'Abre-se a lista de jogos'],
             ['Inicie o **LNext**', 'O NextZXOS arranca a partir da pasta `ZXNEXT`'],
             ['**F8** numa máquina', 'A imagem alterna entre 60 Hz e 50 Hz'],
+            ['Arrancar o **LDoom**', 'Abre-se a lista de ficheiros WAD'],
+            ['Arrancar o **LQuake**', 'O menu principal do Quake II'],
         ], [45, 55]),
         ('p', 'Tudo o resto — teclas, menus, joysticks, carregar e gravar — está descrito no **Manual do utilizador** na mesma pasta.'),
     ])

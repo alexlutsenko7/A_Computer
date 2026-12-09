@@ -15,7 +15,7 @@ Run from WSL: python3 docs/manuals/build_manuals.py [CODE ...]
 import html, importlib, json, os, re, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LANGS = ['EN', 'SP', 'PT', 'DE', 'UA', 'RU', 'CN', 'KR', 'JP']
+LANGS = ['EN', 'SP', 'PT', 'DE', 'FR', 'UA', 'RU', 'CN', 'KR', 'JP']
 EDGE = '/mnt/c/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'
 FONTS = {
     'CN': '"Microsoft YaHei", "Segoe UI", sans-serif',
@@ -23,7 +23,7 @@ FONTS = {
     'JP': '"Yu Gothic", "Meiryo", "MS Gothic", "Segoe UI", sans-serif',
 }
 DEFAULT_FONT = '"Segoe UI", Arial, sans-serif'
-HTML_LANG = {'EN': 'en', 'SP': 'es', 'PT': 'pt', 'DE': 'de', 'UA': 'uk', 'RU': 'ru', 'CN': 'zh-CN', 'KR': 'ko', 'JP': 'ja'}
+HTML_LANG = {'EN': 'en', 'SP': 'es', 'PT': 'pt', 'DE': 'de', 'FR': 'fr', 'UA': 'uk', 'RU': 'ru', 'CN': 'zh-CN', 'KR': 'ko', 'JP': 'ja'}
 
 
 def winpath(p):

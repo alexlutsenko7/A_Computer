@@ -66,6 +66,7 @@ const LANGS = [
   { code: "SP", font: "Calibri" },
   { code: "PT", font: "Calibri" },
   { code: "DE", font: "Calibri" },
+  { code: "FR", font: "Calibri" },
   { code: "UA", font: "Calibri" },
   { code: "RU", font: "Calibri" },
   { code: "CN", font: "Microsoft YaHei" },
