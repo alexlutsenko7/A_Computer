@@ -30,6 +30,11 @@ listed below; their licence texts and copyright headers are kept in the files.
 | **Mega Drive VDP** (MiSTer Genesis core) | LMega (video chip) | BSD-style | no |
 | **ZX Spectrum Next core** (MiSTer port; includes its Z80N, sound chips, video) | LNext (the whole machine) | **GPL-3** | no; two files are rebuilt from the unchanged ones (`LNext/10cl025/tools/mk_c10_files.py`), `next_sdram.v` follows the port's SDRAM controller (GPL-2 or later) |
 | **SD card of logic** (`sd_card.sv`, MiSTer framework) | LNext | LGPL-3 | no |
+| **VexRiscv** RISC-V CPU (`VEXRISCV/`) | LDoom (RV32IM), LQuake (RV32IMF) | MIT | no (LQuake's is generated with our options, `GenLQuake.scala`) |
+| **jtopl2** OPL2 (`JTOPL/`) | LDoom (music) | **GPL-3** | no |
+| **Doom** linuxdoom-1.10 (`DOOM/`, id Software) | LDoom's program | **GPL-2** | no (our system layer replaces the system-specific files) |
+| **Quake II** 3.19 (`QUAKE2/`, id Software) | LQuake's program | **GPL-2 or later** | six files as changed copies in `LQuake/10cl025/sw/patched/` |
+| Doom WAD files, Quake II pak files | LDoom, LQuake | (c) id Software | **not included** (the user's own; the shareware `DOOM1.WAD` and the demo's `pak0.pak` may be shared unchanged) |
 | **VIC-II Kawari** | L64 (video chip) | **GPL-3** | small, marked `// L64:` |
 | **SID** 6581 / 8580 | L64 (sound) | CERN-OHL-S v2 (`sid_dac`, `sid_filter`) + GPL-2 or later (rest) | no |
 | **CIA** 6526 (`mos6526.v`) | L64 (2 CIAs) | GPL-2 or later (MiSTer C64 core) | small, marked `// L64:` |
@@ -45,7 +50,7 @@ listed below; their licence texts and copyright headers are kept in the files.
 | KiCad library footprints | I/O board (`Extra_PCB_CycloneIV.pretty/`: D-Sub 15 HD, pin headers) | CC-BY-SA 4.0 + KiCad library exception (the board design and its Gerbers are not bound) | adapted (CONNFLY DS1038 pins, rows swapped, keyboard module) |
 
 **What GPL / CERN-OHL-S mean for the bitstreams:** the L64 image contains GPL-3 and CERN-OHL-S parts, the
-LSpectrum image contains JT49 (GPL-3), the LMega image contains fx68k, jt12 and jt89 (GPL-3) and the LNext image is the Spectrum Next core (GPL-3). LNES contains no GPL part.
+LSpectrum image contains JT49 (GPL-3), the LMega image contains fx68k, jt12 and jt89 (GPL-3), the LNext image is the Spectrum Next core (GPL-3) and the LDoom image contains jtopl2 (GPL-3). The LDoom and LQuake programs (`ldoom_rom.hex`, `lquake_rom.hex`, in their machine files) are built from Doom (GPL-2) and Quake II (GPL-2 or later): their complete source is this repository too. LNES contains no GPL part.
 LMega's bus logic (`md_system.sv`) follows the MiSTer Genesis core's system module and repeats its BSD-style notice. Whoever passes on those `.sof` files or `L.jic` must make the complete
 corresponding source available, which this repository is. The MIT files stay MIT; the combined images are
 distributed under the terms of the strongest licence they contain.
@@ -506,5 +511,31 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 ```
 
-The GPL-3, GPL-2 and CERN-OHL-S parts (JT49, VIC-II Kawari, the VIA, the SID, the CIA) have their licence texts and
+### VexRiscv (in LDoom and LQuake), `VEXRISCV/LICENSE`
+
+```
+MIT License
+
+Copyright (c) 2016 Spinal HDL contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+The GPL-3, GPL-2 and CERN-OHL-S parts (JT49, VIC-II Kawari, the VIA, the SID, the CIA, jtopl2, Doom, Quake II) have their licence texts and
 headers in their source folders; the complete source of every bitstream is this repository.

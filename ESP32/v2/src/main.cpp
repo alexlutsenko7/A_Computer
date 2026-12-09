@@ -65,6 +65,8 @@
 /* the cartridge machines */
 #include "nes.h"
 #include "md.h"
+#include "doom.h"
+#include "quake.h"
 #include "next.h"
 #include "espat.h"
 #include "reset.h"
@@ -84,6 +86,9 @@
 /* files larger than this are no file type we load (and do not fit the entry's size field) */
 #define FILE_SIZE_BITS 22
 #define FILE_SIZE_LIMIT (1u << FILE_SIZE_BITS)
+/* LDoom's loading progress: a megabyte, a tenth of one */
+#define DOOM_MB 1048576u
+#define DOOM_TENTH_MB 104858u
 /* a file of exactly that size is kept as one byte less (LMega: a 4 MB cartridge) */
 #define FILE_SIZE_KEPT (FILE_SIZE_LIMIT - 1u)
 /* one bit per flag of a list entry */
@@ -592,8 +597,10 @@ static int32_t list_cb(const DIRENT *ps_entry, void *p_ctx)
     ps_new = NULL;
     b_dir = (ps_entry->ui8_attr & ATTR_DIR) != 0;
 /* tapes: not on LTari; TZX only on the Spectrum */
-    b_tap = (g_i32_machine_atari == 0) && (g_i32_machine_nes == 0) && (g_i32_machine_md == 0) && has_ext(ps_entry, "TAP");
-    b_tzx = (g_i32_machine_c64 == 0) && (g_i32_machine_atari == 0) && (g_i32_machine_nes == 0) && (g_i32_machine_md == 0) && has_ext(ps_entry, "TZX");
+    b_tap = (g_i32_machine_atari == 0) && (g_i32_machine_nes == 0) && (g_i32_machine_md == 0) && (g_i32_machine_doom == 0) &&
+            has_ext(ps_entry, "TAP");
+    b_tzx = (g_i32_machine_c64 == 0) && (g_i32_machine_atari == 0) && (g_i32_machine_nes == 0) && (g_i32_machine_md == 0) &&
+            (g_i32_machine_doom == 0) && has_ext(ps_entry, "TZX");
 /* snapshot */
     if (g_i32_machine_c64 != 0)
     {
@@ -605,7 +612,7 @@ static int32_t list_cb(const DIRENT *ps_entry, void *p_ctx)
         b_snap = has_ext(ps_entry, "A8S");
     }
 /* LNES, LMega: no snapshots; LNext loads its snapshots itself */
-    else if ((g_i32_machine_nes != 0) || (g_i32_machine_md != 0) || (g_i32_machine_next != 0))
+    else if ((g_i32_machine_nes != 0) || (g_i32_machine_md != 0) || (g_i32_machine_next != 0) || (g_i32_machine_doom != 0))
     {
         b_snap = false;
     }
@@ -625,6 +632,11 @@ static int32_t list_cb(const DIRENT *ps_entry, void *p_ctx)
 /* LMega: the same for its cartridge files */
     if ((g_i32_machine_md != 0) && (has_ext(ps_entry, "MD") || has_ext(ps_entry, "GEN") || has_ext(ps_entry, "BIN") ||
                                     has_ext(ps_entry, "SMD")))
+    {
+        b_xa = true;
+    }
+/* LDoom: the game's data, in the same list flag */
+    if ((g_i32_machine_doom != 0) && has_ext(ps_entry, "WAD"))
     {
         b_xa = true;
     }
@@ -651,7 +663,7 @@ static int32_t list_cb(const DIRENT *ps_entry, void *p_ctx)
 /* a file of no use here */
         b_take = false;
     }
-    else if (!b_dir && ((ps_entry->ui32_size > FILE_SIZE_LIMIT) ||
+    else if (!b_dir && (g_i32_machine_doom == 0) && ((ps_entry->ui32_size > FILE_SIZE_LIMIT) ||
                         ((ps_entry->ui32_size == FILE_SIZE_LIMIT) && (g_i32_machine_md == 0))))
     {
 /* > 4 MB: no file type we load */
@@ -676,8 +688,9 @@ static int32_t list_cb(const DIRENT *ps_entry, void *p_ctx)
         ps_new->ui32_clus = ps_entry->ui32_clus;
         ps_new->ui32_size = ps_entry->ui32_size;
 /* a file of exactly 4 MB (LMega: the largest cartridge) is kept as one byte less, which the entry can hold */
-        if (ps_entry->ui32_size == FILE_SIZE_LIMIT)
+        if (ps_entry->ui32_size >= FILE_SIZE_LIMIT)
         {
+/* (LDoom: a larger WAD; doom_load takes its size from the folder again) */
             ps_new->ui32_size = FILE_SIZE_KEPT;
         }
 /* what it is */
@@ -1086,6 +1099,11 @@ static const char *loader_title(void)
     {
         pc_title = " LNext tape loader";
     }
+/* LDoom */
+    else if (g_i32_machine_doom != 0)
+    {
+        pc_title = " LDoom WAD files";
+    }
     else
     {
 /* the Spectrum */
@@ -1195,6 +1213,11 @@ static void draw_menu(void)
         {
             pc_text = " (no .md/.gen/.bin/.smd here)";
         }
+/* LDoom */
+        else if (g_i32_machine_doom != 0)
+        {
+            pc_text = " (no .wad files here)";
+        }
         else
         {
             pc_text = " (no .tap/.tzx/.z80 files here)";
@@ -1241,7 +1264,7 @@ static void draw_menu(void)
 static void speed_toggle(void)
 {
 /* LTari, LNES, LMega: no turbo */
-    if ((g_i32_machine_atari == 0) && (g_i32_machine_nes == 0) && (g_i32_machine_md == 0))
+    if ((g_i32_machine_atari == 0) && (g_i32_machine_nes == 0) && (g_i32_machine_md == 0) && (g_i32_machine_doom == 0))
     {
         if (g_i32_slow_mode != 0)
         {
@@ -2218,7 +2241,7 @@ static void enter_save(void)
         note("No tape saving on LNext", "");
     }
 /* LNES: games save by themselves (battery RAM) */
-    else if ((g_i32_machine_nes != 0) || (g_i32_machine_md != 0))
+    else if ((g_i32_machine_nes != 0) || (g_i32_machine_md != 0) || (g_i32_machine_doom != 0))
     {
         note("Games save by themselves", "");
     }
@@ -2393,6 +2416,61 @@ static void enter_d64(const ENT *ps_ent)
     menu_close();
 }
 
+/* LDoom: how far the WAD is, in tenths of a MB, on the status line */
+static void doom_progress(uint32_t ui32_done, uint32_t ui32_total)
+{
+/* local variables */
+    char ac_text[TEXT_BUF];
+    char *pc_end;
+
+/* start values */
+    pc_end = u_strcpy(ac_text, " Loading ");
+    pc_end = u_utoa(pc_end, ui32_done / DOOM_MB);
+    pc_end = u_strcpy(pc_end, ".");
+/* the tenths */
+    pc_end = u_utoa(pc_end, (ui32_done % DOOM_MB) / DOOM_TENTH_MB);
+/* of the whole */
+    pc_end = u_strcpy(pc_end, " / ");
+    pc_end = u_utoa(pc_end, ui32_total / DOOM_MB);
+    pc_end = u_strcpy(pc_end, ".");
+/* the whole length's tenths */
+    pc_end = u_utoa(pc_end, (ui32_total % DOOM_MB) / DOOM_TENTH_MB);
+    u_strcpy(pc_end, " MB");
+    osd_text(ROW_STATUS, 0, ac_text, OSD_COLS, 0);
+}
+
+/* Enter on a .wad file (LDoom): the game's data into the machine, then Doom starts */
+static void enter_doom(const ENT *ps_ent)
+{
+/* local variables */
+    int32_t i32_result;
+
+/* start values */
+    osd_text(ROW_STATUS, 0, " Loading...", OSD_COLS, 0);
+    i32_result = doom_load(g_ui32_dir_clus, ps_ent->ui32_clus, ps_ent->ac_name, doom_progress);
+/* what happened */
+    if (i32_result == DOOM_OK)
+    {
+        note("WAD: ", ps_ent->ac_name);
+    }
+    else if (i32_result == DOOM_ESIZE)
+    {
+/* too large */
+        note("Too large (20 MB at most): ", ps_ent->ac_name);
+    }
+    else if (i32_result == DOOM_EBAD)
+    {
+        note("Not a WAD file: ", ps_ent->ac_name);
+    }
+/* the card failed */
+    else
+    {
+        note("Card error", "");
+    }
+/* the browser closes */
+    menu_close();
+}
+
 /* Enter on a .nes file (LNES): the cartridge goes in and the machine starts */
 static void enter_nes(const ENT *ps_ent)
 {
@@ -2510,6 +2588,11 @@ static bool enter_entry(const ENT *ps_ent)
 /* LMega: a cartridge */
         enter_md(ps_ent);
     }
+    else if ((ps_ent->ui32_xa != 0) && (g_i32_machine_doom != 0))
+    {
+/* LDoom: a WAD */
+        enter_doom(ps_ent);
+    }
     else if (ps_ent->ui32_xa != 0)
     {
         enter_xa(ps_ent);
@@ -2574,8 +2657,8 @@ static void menu_keys(uint32_t ui32_keys)
     {
         bt_menu();
     }
-/* F4: the joystick menu */
-    else if ((ui32_keys & K_JOY) != 0)
+/* F4: the joystick menu (LDoom has none) */
+    else if (((ui32_keys & K_JOY) != 0) && (g_i32_machine_doom == 0))
     {
         joy_menu();
     }
@@ -2676,7 +2759,7 @@ static void menu_keys(uint32_t ui32_keys)
             speed_toggle();
         }
 /* F2: a snapshot (not on LNES and LMega) */
-        if (((ui32_keys & K_SNAP) != 0) && (g_i32_machine_nes == 0) && (g_i32_machine_md == 0))
+        if (((ui32_keys & K_SNAP) != 0) && (g_i32_machine_nes == 0) && (g_i32_machine_md == 0) && (g_i32_machine_doom == 0))
         {
             snap_save_ui();
             menu_close();
@@ -2716,6 +2799,23 @@ static void int_pos_keys(uint32_t ui32_keys)
 /* the eighth */
     u_utoa(pc_end, (ui32_pixels % INT_LINE_PIXELS) / INT_STEP);
     note("Frame INT: line ", ac_text);
+}
+
+/* LDoom's keys with the browser closed: the F-keys are the game's, except F12 (the WAD list) */
+/* and F3 (Bluetooth) */
+static void doom_play_keys(uint32_t ui32_keys)
+{
+    if ((ui32_keys & K_MENU) != 0)
+    {
+        g_ac_err_line[0] = 0;
+/* the WAD list */
+        menu_open();
+    }
+/* F3: the Bluetooth menu */
+    else if ((ui32_keys & K_BT) != 0)
+    {
+        bt_menu();
+    }
 }
 
 /* the keys with the browser closed */
@@ -3246,9 +3346,11 @@ static void screenshot(void)
 /* local variables */
     char ac_name11[FAT_NAME11_LEN];
     char ac_fname[FNAME_BUF];
+    uint32_t ui32_dir;
     int32_t i32_result;
 
 /* start values */
+    ui32_dir = 0;
     i32_result = FAT_OK;
     if (g_i32_mounted == 0)
     {
@@ -3263,11 +3365,6 @@ static void screenshot(void)
     else if (any_rec_active() != 0)
     {
         note("Recording: F12 first", "");
-    }
-/* LMega shows its picture without a frame buffer: nothing to read out */
-    else if (g_i32_machine_md != 0)
-    {
-        note("No screenshot on LMega", "");
     }
     else
     {
@@ -3284,8 +3381,9 @@ static void screenshot(void)
             osd_text(OSD_ROWS - YES, 0, " Saving the picture ...", OSD_COLS, YES);
             osd_show(0);
         }
-/* the first free name, then the machine's picture */
-        i32_result = shot_name(g_ui32_dir_clus, ac_name11);
+/* the first free name (LQuake: in its folder QUAKE2), then the machine's picture */
+        ui32_dir = (g_i32_machine_quake != 0) ? quake_folder() : g_ui32_dir_clus;
+        i32_result = shot_name(ui32_dir, ac_name11);
         if (i32_result == FAT_OK)
         {
             if (g_i32_machine_next != 0)
@@ -3307,6 +3405,21 @@ static void screenshot(void)
             else if (g_i32_machine_nes != 0)
             {
                 i32_result = nes_screenshot(g_ui32_dir_clus, ac_name11);
+            }
+/* LDoom */
+            else if (g_i32_machine_doom != 0)
+            {
+                i32_result = doom_screenshot(g_ui32_dir_clus, ac_name11);
+            }
+            else if (g_i32_machine_quake != 0)
+            {
+/* LQuake */
+                i32_result = quake_screenshot(ui32_dir, ac_name11);
+            }
+/* LMega */
+            else if (g_i32_machine_md != 0)
+            {
+                i32_result = md_screenshot(g_ui32_dir_clus, ac_name11);
             }
             else
             {
@@ -4233,10 +4346,15 @@ static void machine_main(void)
         c64_roms();
         c64_speed();
     }
-/* LNES, LMega: nothing runs without a cartridge, so the list of games comes first */
-    if ((g_i32_machine_nes != 0) || (g_i32_machine_md != 0))
+/* LNES, LMega, LDoom: nothing runs without a cartridge (a WAD), so the list comes first */
+    if ((g_i32_machine_nes != 0) || (g_i32_machine_md != 0) || (g_i32_machine_doom != 0))
     {
         menu_open();
+    }
+/* LQuake: the game's folder on the card, then it runs */
+    if ((g_i32_machine_quake != 0) && (quake_start() != QUAKE_OK))
+    {
+        note("No folder QUAKE2 on the card", "(QUAKE2/baseq2/pak0.pak)");
     }
 /* the main loop */
     ui32_draw_time = TIMER;
@@ -4287,9 +4405,22 @@ static void machine_main(void)
         {
             menu_keys(ui32_keys);
         }
+/* no menu: LDoom's keys, or the player's */
+        else if (g_i32_machine_doom != 0)
+        {
+            doom_play_keys(ui32_keys);
+        }
+/* LQuake: only F3 (the Bluetooth menu); the game has its own menus */
+        else if (g_i32_machine_quake != 0)
+        {
+            if ((ui32_keys & K_BT) != 0)
+            {
+                bt_menu();
+            }
+        }
         else
         {
-/* no menu: the player's keys */
+/* the player's keys */
             play_keys(ui32_keys);
         }
 /* the tape, and the machine's own services */
@@ -4313,6 +4444,16 @@ static void machine_main(void)
         else if (g_i32_machine_md != 0)
         {
             md_service();
+        }
+/* LDoom: the game's file requests */
+        else if (g_i32_machine_doom != 0)
+        {
+            doom_service();
+        }
+/* LQuake: the game's file requests */
+        else if (g_i32_machine_quake != 0)
+        {
+            quake_service();
         }
         else
         {
@@ -4622,6 +4763,9 @@ void loader_reset_all(void)
     at_reset();
     nes_reset();
     md_reset();
+/* LDoom, LQuake */
+    doom_reset();
+    quake_reset();
     next_reset();
 /* LNext's Wi-Fi module: the UART is the Bluetooth part's again, the radio goes off */
     espnet_stop();

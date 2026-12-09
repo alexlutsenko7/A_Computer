@@ -27,5 +27,8 @@ void md_service(void);
 int32_t md_status(char *pc_text);
 /* back to the state after a start (esp_hw.cpp, when the machine was left) */
 void md_reset(void);
+/* Print Screen: the newest complete picture of the VDP (320 or 256 x up to 240, through the frame buffer in */
+/* the SDRAM) as a 24-bit BMP in the folder: FAT_OK or an error */
+int32_t md_screenshot(uint32_t ui32_dir, const char ac_name11[FAT_NAME11_LEN]);
 
 #endif

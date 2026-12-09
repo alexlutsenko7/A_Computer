@@ -17,8 +17,9 @@
 #include "md.h"
 #include "cart.h"
 #include "util.h"
-/* the card */
+/* the card, the screenshot file */
 #include "fat.h"
+#include "shot.h"
 
 /* yes, and one as an unsigned number */
 #define YES 1
@@ -30,6 +31,35 @@
 /* the page field's place */
 #define MC_PAGE_SHIFT 22
 #define MC_RUN (1u << 31)
+/* Print Screen: the frame buffer writes the pictures, then they are frozen */
+#define MC_GRAB (1u << 3)
+#define MC_FREEZE (1u << 4)
+/* MSTAT (read MCTL): the newest picture's buffer, its lines, 320 pixels per line */
+#define ST_BUF_SHIFT 1
+#define ST_BUF_MASK 3u
+#define ST_LINES_SHIFT 3
+#define ST_LINES_MASK 0x1FFu
+#define ST_H40 (1u << 12)
+/* the frame buffers in the SDRAM: a pixel's byte address = base + buffer * 256 KB + line * 1 KB + column * 2; */
+/* the even byte = green (high nibble) and blue, the odd one = red (low nibble) */
+#define FB_BASE 0x500000u
+#define FB_BUF_SHIFT 18
+#define FB_LINE_SHIFT 10
+#define FB_PIX_BYTES 2u
+/* the picture: its widths, the most lines; the waits for pictures to be written and for the freeze */
+#define PIC_W40 320
+#define PIC_W32 256
+#define PIC_LINES_MAX 240u
+#define GRAB_WAIT_MS 100u
+#define FREEZE_WAIT_MS 40u
+/* a 4-bit colour as 8 bits; a nibble; bytes of a 24-bit pixel and their places */
+#define NIBBLE_TO_8 17u
+#define NIBBLE_MASK 0x0Fu
+#define NIBBLE_BITS 4
+#define PIX24 3
+#define PIX_R 0
+#define PIX_G 1
+#define PIX_B 2
 /* SDRAM: cartridge RAM */
 #define SD_SRAM 0x420000u
 /* the most the core takes; the smallest file with a header */
@@ -72,8 +102,9 @@
 
 /* the name of the cartridge that is in */
 static char g_ac_name[NAME_BUF_LEN];
-/* a cartridge is in */
+/* a cartridge is in; its word (MCTL without the run bit) */
 static int32_t g_i32_on;
+static uint32_t g_ui32_cart;
 
 /* a big-endian 32-bit number of the cartridge's header */
 static uint32_t peek32(uint32_t ui32_addr)
@@ -323,6 +354,7 @@ int32_t md_load(const FFILE *ps_file, const char *pc_name, uint32_t ui32_dir)
         }
 /* the write flag is cleared before the game runs */
         u_strncpy(g_ac_name, pc_name, NAME_MAX);
+        g_ui32_cart = ui32_cart;
         MCTL = ui32_cart;
         MCLR = ONE;
 /* the machine starts */
@@ -374,12 +406,117 @@ int32_t md_status(char *pc_text)
     return i32_result;
 }
 
+/* a wait of some milliseconds (the FPGA's clock) */
+static void wait_ms(uint32_t ui32_ms)
+{
+/* local variables */
+    uint32_t ui32_until;
+
+/* start values */
+    ui32_until = TIMER + (ui32_ms * CLK_PER_MS);
+    while ((int32_t)(TIMER - ui32_until) < 0)
+    {
+    }
+}
+
+/* Print Screen: the frame buffer writes the VDP's pictures for a moment, then they are frozen; the newest */
+/* complete one is read from the SDRAM as a 24-bit BMP (the game runs on meanwhile) */
+int32_t md_screenshot(uint32_t ui32_dir, const char ac_name11[FAT_NAME11_LEN])
+{
+/* local variables */
+    uint8_t *pui8_row;
+    uint32_t ui32_state;
+    uint32_t ui32_stat;
+    uint32_t ui32_lines;
+/* the picture's buffer, a pixel's address and its two bytes */
+    uint32_t ui32_base;
+    uint32_t ui32_addr;
+    uint8_t ui8_gb;
+    uint8_t ui8_r;
+/* its width, the row and column */
+    int32_t i32_width;
+    int32_t i32_y;
+    int32_t i32_x;
+/* the result of closing, the result */
+    int32_t i32_end;
+    int32_t i32_result;
+
+/* start values */
+    pui8_row = (uint8_t *)malloc(PIC_W40 * PIX24);
+    ui32_state = g_ui32_cart | MC_RUN;
+    ui32_stat = 0;
+    ui32_lines = 0;
+/* nothing read yet */
+    ui32_base = 0;
+    ui32_addr = 0;
+    ui8_gb = 0;
+    ui8_r = 0;
+    i32_width = PIC_W40;
+    i32_y = 0;
+    i32_x = 0;
+/* nothing written yet */
+    i32_end = FAT_OK;
+    i32_result = FAT_EIO;
+    if ((g_i32_on != 0) && (pui8_row != NULL))
+    {
+/* the frame buffer writes a few pictures, then stops: the newest complete one stays */
+        cart_begin(MC_PAGE_SHIFT, ui32_state | MC_GRAB);
+        MCTL = ui32_state | MC_GRAB;
+        wait_ms(GRAB_WAIT_MS);
+        cart_begin(MC_PAGE_SHIFT, ui32_state | MC_GRAB | MC_FREEZE);
+        MCTL = ui32_state | MC_GRAB | MC_FREEZE;
+        wait_ms(FREEZE_WAIT_MS);
+/* which buffer, how many lines, how wide */
+        ui32_stat = MCTL;
+        ui32_base = FB_BASE + (((ui32_stat >> ST_BUF_SHIFT) & ST_BUF_MASK) << FB_BUF_SHIFT);
+        ui32_lines = (ui32_stat >> ST_LINES_SHIFT) & ST_LINES_MASK;
+        i32_width = ((ui32_stat & ST_H40) != 0) ? PIC_W40 : PIC_W32;
+        if ((ui32_lines != 0) && (ui32_lines <= PIC_LINES_MAX))
+        {
+/* the rows, bottom first */
+            i32_result = shot_begin24(ui32_dir, ac_name11, i32_width, (int32_t)ui32_lines);
+            i32_y = (int32_t)ui32_lines - YES;
+            while ((i32_y >= 0) && (i32_result == FAT_OK))
+            {
+                for (i32_x = 0; i32_x < i32_width; i32_x++)
+                {
+/* a pixel: two bytes of the SDRAM */
+                    ui32_addr = ui32_base + ((uint32_t)i32_y << FB_LINE_SHIFT) + ((uint32_t)i32_x * FB_PIX_BYTES);
+                    ui8_gb = cart_peek(ui32_addr);
+                    ui8_r = cart_peek(ui32_addr + ONE);
+/* as 8-bit colours */
+                    pui8_row[(i32_x * PIX24) + PIX_R] = (uint8_t)((ui8_r & NIBBLE_MASK) * NIBBLE_TO_8);
+                    pui8_row[(i32_x * PIX24) + PIX_G] = (uint8_t)((ui8_gb >> NIBBLE_BITS) * NIBBLE_TO_8);
+                    pui8_row[(i32_x * PIX24) + PIX_B] = (uint8_t)((ui8_gb & NIBBLE_MASK) * NIBBLE_TO_8);
+                }
+                i32_result = shot_row(pui8_row);
+                i32_y--;
+            }
+/* the file closed */
+            i32_end = shot_end();
+            if (i32_result == FAT_OK)
+            {
+                i32_result = i32_end;
+            }
+        }
+/* the frame buffer back to its mode's own work */
+        cart_begin(MC_PAGE_SHIFT, ui32_state);
+        MCTL = ui32_state;
+    }
+    if (pui8_row != NULL)
+    {
+        free(pui8_row);
+    }
+    return i32_result;
+}
+
 /* back to the state after a start: the next machine starts the loader again without an ESP32 */
 /* restart (esp_hw.cpp; the Bluetooth connection stays) */
 void md_reset(void)
 {
     u_memset(g_ac_name, 0, sizeof g_ac_name);
     g_i32_on = 0;
+    g_ui32_cart = 0;
 /* the shared part */
     cart_reset();
 }

@@ -5,7 +5,9 @@
 /* Every pixel's colour is its column (red = column / 16, green = column % 16) and its line (blue). */
 /* Checked on the VGA side: lines of 3,412 clk_sd, 525 lines between two vertical syncs (60 Hz), */
 /* 480 picture lines, 320 colour steps in a picture line, the colour in the middle of a line, and */
-/* no timing error in the SDRAM model. Prints the measurements and RESULT: PASS / FAIL; */
+/* no timing error in the SDRAM model. Then Print Screen's freeze: frozen in the middle of a picture, no more */
+/* writes once the FIFO is empty, the newest picture stays (the cut-off one does not become it), and after the */
+/* release new pictures come again. Prints the measurements and RESULT: PASS / FAIL; */
 /* ./run_fb_sim.sh */
 `timescale 1ns/1ps
 
@@ -35,6 +37,12 @@ localparam integer EDGE = 2;
 /* frames simulated, the frame that is measured */
 localparam integer FRAMES = 4;
 localparam integer MEASURED = 3;
+/* the freeze: the line it comes at (in frame FRAMES), the frames it lasts, the frames after the release; */
+/* writes still allowed once two lines have passed (the FIFO drains in far less) */
+localparam integer FRZ_LINE = 100;
+localparam integer FRZ_FRAMES = 2;
+localparam integer AFTER_FRAMES = 2;
+localparam integer DRAIN_CLKS = 2 * LINE_CLKS;
 /* colour fields */
 localparam integer NIBBLE = 16;
 /* SDRAM: pin delays, the clock's shift, both data masks high */
@@ -108,6 +116,9 @@ wire [15:0] fbw_data, fb_sd_q;
 wire [10:0] fb_addr;
 wire [11:0] fb_px;
 wire [8:0]  fb_lines;
+/* Print Screen: the freeze, the newest picture's buffer */
+reg         fb_freeze = 0;
+wire [1:0]  fb_newest;
 /* SDRAM pins */
 wire        cke, cs_n, ras_n, cas_n, we_n, dq_oe;
 wire [1:0]  ba, dqm;
@@ -119,11 +130,11 @@ reg  [15:0] dq_i;
 md_fb u_fb (
     .mclk(mclk), .ce_pix(ce_pix), .hbl(!in_pic_x), .vbl(!in_pic_y),
     .r(col / NIBBLE), .g(col % NIBBLE), .b(vcnt % NIBBLE), .h40(1'b1), .on(1'b1),
-    .clk_sd(clk_sd), .rst_sd_n(rst_n),
+    .freeze(fb_freeze), .clk_sd(clk_sd), .rst_sd_n(rst_n),
     .fbr_req(fbr_req), .fbr_addr(fbr_addr), .fbr_ack(fbr_ack), .fbr_stb(fbr_stb),
     .fbw_req(fbw_req), .fbw_addr(fbw_addr), .fbw_data(fbw_data), .fbw_ack(fbw_ack), .fb_q(fb_sd_q),
     .frame_start(fb_frame), .line_done(fb_line), .rd_addr(fb_addr), .rd_q(fb_px),
-    .pic_lines(fb_lines), .pic_h40(fb_h40)
+    .pic_lines(fb_lines), .pic_h40(fb_h40), .newest_buf(fb_newest)
 );
 
 /* the memory with the SDRAM controller */
@@ -251,10 +262,36 @@ begin
     end
 end
 
+/* the freeze: writes counted once the FIFO had time to drain; the newest buffer when frozen and after */
+integer frz_t = 0, frz_writes = 0;
+reg  [1:0] nw_frozen = 0, nw_end = 0;
+reg        frz_ok = 0, after_ok = 0;
+always @(posedge clk_sd)
+begin
+    if (fb_freeze && fbw_req && fbw_ack && t - frz_t > DRAIN_CLKS)
+    begin
+        frz_writes <= frz_writes + 1;
+    end
+end
+
 initial
 begin
 /* four frames of the stand-in VDP, then the verdict */
     wait (frame == FRAMES);
+/* Print Screen: frozen in the middle of a picture */
+    wait (vcnt == FRZ_LINE);
+    fb_freeze = 1;
+    frz_t     = t;
+    nw_frozen = fb_newest;
+    wait (frame == FRAMES + FRZ_FRAMES);
+    frz_ok    = fb_newest == nw_frozen && frz_writes == 0;
+    $display("frozen: newest picture %0d -> %0d, writes after the FIFO drained %0d", nw_frozen, fb_newest, frz_writes);
+/* released: new pictures again */
+    fb_freeze = 0;
+    wait (frame == FRAMES + FRZ_FRAMES + AFTER_FRAMES);
+    nw_end    = fb_newest;
+    after_ok  = nw_end != nw_frozen;
+    $display("released: newest picture %0d", nw_end);
     $display("line period %0d clk_sd (wanted %0d), wrong periods in a frame %0d", hs_period, OUT_LINE_CLKS, hs_bad);
     $display("lines per frame %0d (wanted %0d), picture lines %0d (wanted %0d)", lines_frame, OUT_LINES, lit_frame,
              DOUBLE * PIC_LINES);
@@ -265,7 +302,8 @@ begin
     $display("RESULT: %s", (hs_period == OUT_LINE_CLKS && hs_bad == 0 && lines_frame == OUT_LINES &&
                             lit_frame >= DOUBLE * PIC_LINES - EDGE && lit_frame <= DOUBLE * PIC_LINES &&
                             steps_max >= COLOUR_STEPS && steps_max <= COLOUR_STEPS + EDGE &&
-                            mid_ok > PIC_LINES && mid_bad == 0 && u_sdram.errors == 0) ? "PASS" : "FAIL");
+                            mid_ok > PIC_LINES && mid_bad == 0 && u_sdram.errors == 0 && frz_ok && after_ok) ?
+                           "PASS" : "FAIL");
 /* the end */
     $finish;
 end

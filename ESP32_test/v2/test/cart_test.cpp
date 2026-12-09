@@ -20,6 +20,7 @@
 #include "../../../ESP32/v2/src/fat.h"
 #include "../../../ESP32/v2/src/nes.h"
 #include "../../../ESP32/v2/src/md.h"
+#include "../../../ESP32/v2/src/shot.h"
 
 /* hw.h: main is the ESP32 loader task */
 #undef main
@@ -86,6 +87,18 @@
 #define MD_WORD_JP 0x80000000u
 /* battery RAM without a file */
 #define MD_EMPTY 0xFFu
+/* LMega's Print Screen: frame buffer 1, its line step, the picture, the BMP's header and size, a column looked at, */
+/* the grab and freeze bits */
+#define MD_FB1 0x540000u
+#define MD_FB_LINE_SHIFT 10
+#define MD_SHOT_W 320u
+#define MD_SHOT_H 224u
+#define MD_BMP_HEAD 54u
+#define MD_BMP_LEN (MD_BMP_HEAD + (MD_SHOT_W * MD_SHOT_H * 3u))
+#define MD_SHOT_X 7u
+#define MD_GRAB_FREEZE 0x18u
+/* the timer's step per read while it runs by itself (FPGA clocks) */
+#define TIMER_RUN_STEP 1000u
 /* the largest test file, a name buffer */
 #define FILE_MAX 0x50000u
 #define PATH_LEN 300
@@ -121,6 +134,11 @@ static uint32_t g_ui32_page_lsb;
 static uint32_t g_ui32_page_mask;
 static uint32_t g_ui32_written;
 static uint32_t g_ui32_timer;
+/* LMega's Print Screen: the status bits of the frame buffer, the cartridge word's bits seen set */
+static uint32_t g_ui32_fbstat;
+static uint32_t g_ui32_mctl_seen;
+/* the timer runs by itself (each read a step on): for waits in the code under test */
+static bool g_b_timer_runs;
 /* errors found */
 static int32_t g_i32_errors;
 
@@ -191,11 +209,15 @@ uint32_t hw_rd(uint8_t ui8_reg)
     }
     else if (ui8_reg == R_MCTL)
     {
-/* MSTAT: the written bit */
-        ui32_value = g_ui32_written;
+/* MSTAT: the written bit, LMega's frame buffer state */
+        ui32_value = g_ui32_written | g_ui32_fbstat;
     }
     else if (ui8_reg == R_TIMER)
     {
+        if (g_b_timer_runs)
+        {
+            g_ui32_timer += TIMER_RUN_STEP;
+        }
         ui32_value = g_ui32_timer;
     }
     else
@@ -220,6 +242,7 @@ void hw_wr(uint8_t ui8_reg, uint32_t ui32_value)
     {
 /* the cartridge word */
         g_ui32_mctl = ui32_value;
+        g_ui32_mctl_seen |= ui32_value;
     }
 /* the written bit is cleared */
     else if (ui8_reg == R_MCLR)
@@ -250,6 +273,28 @@ void hw_wr(uint8_t ui8_reg, uint32_t ui32_value)
     {
 /* other registers are not modelled */
     }
+}
+
+/* bytes into the memory as whole link frames (esp_hw.cpp): here one memory command per byte of the model */
+void mem_write(uint32_t ui32_addr, const uint8_t *pui8_data, uint32_t ui32_count)
+{
+/* local variables */
+    uint32_t ui32_index;
+
+/* start values */
+    ui32_index = 0;
+    for (ui32_index = 0; ui32_index < ui32_count; ui32_index++)
+    {
+/* the byte, then the write command */
+        hw_wr(R_SNAPDAT, pui8_data[ui32_index]);
+        hw_wr(R_SNAPCMD, (C_MWR << CMD_SHIFT) | (ui32_addr + ui32_index));
+    }
+}
+
+/* a console line (esp_hw.cpp): shown */
+void log_line(const char *pc_text)
+{
+    printf("  %s\n", pc_text);
 }
 
 /* one check: said when it fails */
@@ -451,11 +496,18 @@ static void test_md(void)
 {
     FFILE s_file;
     uint32_t ui32_len;
+/* the picture's line and column, a pixel's address */
+    uint32_t ui32_y;
+    uint32_t ui32_x;
+    uint32_t ui32_addr;
 /* a result, the errors before this part */
     int32_t i32_result;
     int32_t i32_before;
 
     i32_before = g_i32_errors;
+    ui32_y = 0;
+    ui32_x = 0;
+    ui32_addr = 0;
 /* the page field of this machine */
     g_ui32_page_lsb = MD_PAGE_LSB;
     g_ui32_page_mask = MD_PAGE_MASK;
@@ -496,6 +548,33 @@ static void test_md(void)
 /* Japan */
     i32_result = md_load(&s_file, "JP.BIN", 0);
     check((i32_result == MD_OK) && (g_ui32_mctl == MD_WORD_JP), "JP.BIN: a Japanese console");
+/* Print Screen: a picture (r = x, g = y, b = x + y, 4 bits each) in frame buffer 1, 224 lines of 320 */
+    for (ui32_y = 0; ui32_y < MD_SHOT_H; ui32_y++)
+    {
+        for (ui32_x = 0; ui32_x < MD_SHOT_W; ui32_x++)
+        {
+            ui32_addr = MD_FB1 + (ui32_y << MD_FB_LINE_SHIFT) + (ui32_x * 2u);
+            g_pui8_mem[ui32_addr] = (uint8_t)(((ui32_y & 15u) << 4) | ((ui32_x + ui32_y) & 15u));
+            g_pui8_mem[ui32_addr + ONE] = (uint8_t)(ui32_x & 15u);
+        }
+    }
+    g_ui32_fbstat = (1u << 1) | (MD_SHOT_H << 3) | (1u << 12);
+    g_ui32_mctl_seen = 0;
+    g_b_timer_runs = true;
+    check(md_screenshot(0, "SCRN0001BMP") == FAT_OK, "LMega screenshot");
+    g_b_timer_runs = false;
+    check(((g_ui32_mctl_seen & MD_GRAB_FREEZE) == MD_GRAB_FREEZE) && (g_ui32_mctl == MD_WORD_JP),
+          "LMega screenshot: frame buffer grabbed, frozen, released");
+    check(find("SCRN0001.BMP") && (g_s_found.ui32_size == MD_BMP_LEN), "LMega screenshot size");
+    ff_open(&s_file, g_s_found.ui32_clus, g_s_found.ui32_size);
+    ff_seek(&s_file, MD_BMP_HEAD + (MD_SHOT_X * 3u));
+/* the file's first row = the picture's last line (223): blue, green, red */
+    ui32_x = (uint32_t)ff_getc(&s_file);
+    ui32_y = (uint32_t)ff_getc(&s_file);
+    ui32_addr = (uint32_t)ff_getc(&s_file);
+    check((ui32_x == (((MD_SHOT_X + MD_SHOT_H - 1u) & 15u) * 17u)) && (ui32_y == (((MD_SHOT_H - 1u) & 15u) * 17u)) &&
+          (ui32_addr == ((MD_SHOT_X & 15u) * 17u)), "LMega screenshot pixels");
+    g_ui32_fbstat = 0;
 /* too short for a cartridge */
     find("BAD.NES");
     g_s_found.ui32_size = SECTOR_SIZE - ONE;

@@ -11,4 +11,4 @@ for try in $(seq 1 400); do
     grep -q "License checkout has been disallowed" fb.log || break
     sleep $((20 + RANDOM % 20))
 done
-grep -E "line period|lines per frame|colour changes|middle|RESULT|Error|SDRAM MODEL ERROR" fb.log | head -20
+grep -E "line period|lines per frame|colour changes|middle|frozen|released|RESULT|Error|SDRAM MODEL ERROR" fb.log | head -20

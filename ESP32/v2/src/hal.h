@@ -56,5 +56,8 @@ uint32_t sd_sectors(void);
 uint32_t fifo_free(void);
 /* one command into the pulse FIFO; only called when fifo_free() > 0 */
 void fifo_push(uint32_t ui32_cmd);
+/* bytes into the machine's memory from ui32_addr on (inside the memory page MCTL chose: 256 KB), */
+/* sent as whole link frames */
+void mem_write(uint32_t ui32_addr, const uint8_t *pui8_data, uint32_t ui32_count);
 
 #endif

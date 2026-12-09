@@ -38,13 +38,19 @@ on plane A, RAM check); result in `../../docs/PLAN.md`.
 - **Video:** a line doubler (`rtl/md_video.v`): every line of the VDP is shown twice, so the monitor gets
   640 x 480 at the console's own frame rate and scrolling is smooth. The output counts 800 pixel times per line
   with a fraction counter, so the 320 pixels of a line fill exactly 640 monitor pixels (sharp); in the VDP's
-  256-pixel mode a pixel is 2 or 3 monitor pixels wide. No Print Screen.
+  256-pixel mode a pixel is 2 or 3 monitor pixels wide.
   The monitor's vertical sync changes only where a VDP line starts, so a frame has 524 lines (626 at 50 Hz) also
   while a game uses an interlace mode, in which the VDP delays every second field's sync by half a line.
 - **50 Hz game on a 60 Hz screen (third F8 mode):** `rtl/md_fb.v` stores the VDP's pictures in the SDRAM (three
   buffers of 320 x 240 words at 0x500000) and `md_video.v` makes a standard 640 x 480 @ 60 Hz frame from the
   newest complete one. The screen side reads the SDRAM in runs of 8 words; for that LMega has its own
   copy of the SDRAM controller, `rtl/md_sdram.v` (the shared one must not change: the other machines' images).
+- **Print Screen** (2026-12-09): the ESP32 (`md_screenshot` in `ESP32/v2/src/md.cpp`) sets MCTL bit 3 (grab): the
+  frame buffer's writer runs in every video mode; 100 ms later bit 4 (freeze): no more pixels are written and a
+  picture cut off by the freeze does not become the newest. MSTAT [2:1] = the newest picture's buffer, [11:3] its
+  lines, [12] 320 pixels per line; the ESP32 reads it from the SDRAM (two bytes a pixel: even = green, blue; odd =
+  red) and saves a 24-bit `SCRNnnnn.BMP` (320 or 256 x 224 / 240) in the file list's folder. The game runs on
+  meanwhile. `sim/run_fb_sim.sh` checks the freeze.
 - **Sound:** FM and PSG mixed to one channel.
 - **Not done:** games larger than 4 MB (bank switching), serial EEPROM saves, cartridge
   processors (Virtua Racing), the interlaced double-resolution mode's field offset, Master System mode, snapshots.

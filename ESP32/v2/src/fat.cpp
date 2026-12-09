@@ -1,6 +1,7 @@
 /* fat.c -- FAT16 / FAT32: reading, and writing new files (fw_*) */
 /* The FAT sector cache is write-back: a changed sector is written to every */
 /* FAT copy when another FAT sector is needed and when a file is closed. */
+#include <stdlib.h>
 #include "fat.h"
 #include "hal.h"
 #include "util.h"
@@ -893,53 +894,110 @@ void ff_open(FFILE *ps_file, uint32_t ui32_clus, uint32_t ui32_size)
     ps_file->ui32_pos = 0;
     ps_file->ui32_clus = ui32_clus;
     ps_file->ui32_cidx = 0;
-/* no sector in the buffer */
+/* no sector in the buffer, no list of the chain */
     ps_file->ui32_lba = LBA_NONE;
+    ps_file->pui32_map = NULL;
+    ps_file->ui32_map_n = 0;
 }
 
-/* next byte, or FF_EOF at the end or on a read error */
-int32_t ff_getc(FFILE *ps_file)
+/* the open file's chain as a list */
+bool ff_map(FFILE *ps_file)
+{
+/* local variables */
+    uint32_t ui32_shift;
+    uint32_t ui32_n;
+    uint32_t ui32_index;
+    uint32_t ui32_clus;
+    bool b_ok;
+
+/* start values: the clusters the file's size needs */
+    ui32_shift = (uint32_t)g_ui8_spc_shift + SECTOR_SHIFT;
+    ui32_n = (ps_file->ui32_size >> ui32_shift) + (((ps_file->ui32_size & ((ONE << ui32_shift) - ONE)) != 0) ? ONE : 0);
+    ui32_index = 0;
+    ui32_clus = ps_file->ui32_first;
+    b_ok = false;
+    ff_unmap(ps_file);
+    if (ui32_n != 0)
+    {
+/* the list (on the ESP32 in the PSRAM: it is larger than 256 bytes for any large file) */
+        ps_file->pui32_map = (uint32_t *)malloc(ui32_n * sizeof(uint32_t));
+        b_ok = (ps_file->pui32_map != NULL);
+    }
+/* along the chain once */
+    for (ui32_index = 0; b_ok && (ui32_index < ui32_n); ui32_index++)
+    {
+        if ((ui32_clus == 0) || clus_end(ui32_clus))
+        {
+            b_ok = false;
+        }
+        else
+        {
+/* this cluster, then the next */
+            ps_file->pui32_map[ui32_index] = ui32_clus;
+            ui32_clus = (ui32_index < (ui32_n - ONE)) ? fat_next(ui32_clus) : ui32_clus;
+        }
+    }
+    if (b_ok)
+    {
+        ps_file->ui32_map_n = ui32_n;
+    }
+    else
+    {
+/* no list: the chain is followed as before */
+        ff_unmap(ps_file);
+    }
+    return b_ok;
+}
+
+/* the list freed */
+void ff_unmap(FFILE *ps_file)
+{
+    free(ps_file->pui32_map);
+    ps_file->pui32_map = NULL;
+    ps_file->ui32_map_n = 0;
+}
+
+/* the card sector of the file's read position (its cluster found along the chain): true, or false */
+/* when the chain is shorter than the file or leaves the volume */
+static bool ff_lba(FFILE *ps_file, uint32_t *pui32_lba)
 {
 /* local variables */
     uint32_t ui32_sec;
     uint32_t ui32_cidx;
-    uint32_t ui32_lba;
-/* success so far, the result */
     bool b_ok;
-    int32_t i32_result;
 
 /* start values */
     ui32_sec = ps_file->ui32_pos >> SECTOR_SHIFT;
     ui32_cidx = ui32_sec >> g_ui8_spc_shift;
-    ui32_lba = 0;
-/* nothing to read behind the end */
-    b_ok = ps_file->ui32_pos < ps_file->ui32_size;
-    i32_result = FF_EOF;
-    if (b_ok)
+    b_ok = true;
+/* the chain as a list: the cluster at once */
+    if ((ps_file->pui32_map != NULL) && (ui32_cidx < ps_file->ui32_map_n))
     {
+        ps_file->ui32_clus = ps_file->pui32_map[ui32_cidx];
+        ps_file->ui32_cidx = ui32_cidx;
+    }
 /* a position before the current cluster: follow the chain from its start */
-        if (ui32_cidx < ps_file->ui32_cidx)
-        {
-            ps_file->ui32_clus = ps_file->ui32_first;
-            ps_file->ui32_cidx = 0;
-        }
+    if (ui32_cidx < ps_file->ui32_cidx)
+    {
+        ps_file->ui32_clus = ps_file->ui32_first;
+        ps_file->ui32_cidx = 0;
+    }
 /* follow the chain to the position's cluster */
-        while ((ps_file->ui32_cidx < ui32_cidx) && b_ok)
-        {
-            ps_file->ui32_clus = fat_next(ps_file->ui32_clus);
+    while ((ps_file->ui32_cidx < ui32_cidx) && b_ok)
+    {
+        ps_file->ui32_clus = fat_next(ps_file->ui32_clus);
 /* a chain shorter than the file's size */
-            if (ps_file->ui32_clus == 0)
-            {
+        if (ps_file->ui32_clus == 0)
+        {
 /* start over next time */
-                ps_file->ui32_cidx = 0;
-                ps_file->ui32_clus = ps_file->ui32_first;
-                b_ok = false;
-            }
-            else
-            {
+            ps_file->ui32_cidx = 0;
+            ps_file->ui32_clus = ps_file->ui32_first;
+            b_ok = false;
+        }
+        else
+        {
 /* one cluster further */
-                ps_file->ui32_cidx++;
-            }
+            ps_file->ui32_cidx++;
         }
     }
 /* the cluster must be inside the volume */
@@ -947,23 +1005,43 @@ int32_t ff_getc(FFILE *ps_file)
     {
         b_ok = false;
     }
+    if (b_ok)
+    {
+/* the sector in the cluster */
+        *pui32_lba = clus_lba(ps_file->ui32_clus) + (ui32_sec & (g_ui32_spc - ONE));
+    }
+    return b_ok;
+}
+
+/* next byte, or FF_EOF at the end or on a read error */
+int32_t ff_getc(FFILE *ps_file)
+{
+/* local variables */
+    uint32_t ui32_lba;
+    bool b_ok;
+    int32_t i32_result;
+
+/* start values: nothing to read behind the end */
+    ui32_lba = 0;
+    b_ok = ps_file->ui32_pos < ps_file->ui32_size;
+    i32_result = FF_EOF;
 /* the position's sector into the file's buffer */
     if (b_ok)
     {
-        ui32_lba = clus_lba(ps_file->ui32_clus) + (ui32_sec & (g_ui32_spc - ONE));
-        if (ui32_lba != ps_file->ui32_lba)
-        {
+        b_ok = ff_lba(ps_file, &ui32_lba);
+    }
+    if (b_ok && (ui32_lba != ps_file->ui32_lba))
+    {
 /* a failed read leaves the buffer invalid */
-            if (sd_read(ui32_lba, ps_file->aui8_buf) != 0)
-            {
-                ps_file->ui32_lba = LBA_NONE;
-                b_ok = false;
-            }
-            else
-            {
+        if (sd_read(ui32_lba, ps_file->aui8_buf) != 0)
+        {
+            ps_file->ui32_lba = LBA_NONE;
+            b_ok = false;
+        }
+        else
+        {
 /* the buffer holds this sector */
-                ps_file->ui32_lba = ui32_lba;
-            }
+            ps_file->ui32_lba = ui32_lba;
         }
     }
 /* the byte, and on to the next */
@@ -973,6 +1051,68 @@ int32_t ff_getc(FFILE *ps_file)
         ps_file->ui32_pos++;
     }
 /* the byte, or FF_EOF */
+    return i32_result;
+}
+
+/* up to ui32_count bytes from the read position into pui8_buf: whole sectors straight from the */
+/* card, the rest byte by byte; the bytes read (fewer at the end of the file), or FAT_EIO */
+int32_t ff_read(FFILE *ps_file, uint8_t *pui8_buf, uint32_t ui32_count)
+{
+/* local variables */
+    uint32_t ui32_done;
+    uint32_t ui32_lba;
+    int32_t i32_char;
+/* the result */
+    int32_t i32_result;
+
+/* start values */
+    ui32_done = 0;
+    ui32_lba = 0;
+    i32_char = 0;
+/* nothing read yet */
+    i32_result = FAT_OK;
+    if (ui32_count > (ps_file->ui32_size - ps_file->ui32_pos))
+    {
+/* not past the end */
+        ui32_count = (ps_file->ui32_pos < ps_file->ui32_size) ? (ps_file->ui32_size - ps_file->ui32_pos) : 0;
+    }
+    while ((ui32_done < ui32_count) && (i32_result == FAT_OK))
+    {
+/* at a sector's start with a whole sector to go: straight into the caller's buffer */
+        if (((ps_file->ui32_pos & SECTOR_MASK) == 0) && ((ui32_count - ui32_done) >= FAT_SECTOR_SIZE))
+        {
+            if (!ff_lba(ps_file, &ui32_lba) || (sd_read(ui32_lba, pui8_buf + ui32_done) != 0))
+            {
+                i32_result = FAT_EIO;
+            }
+            else
+            {
+/* a sector further */
+                ps_file->ui32_pos += FAT_SECTOR_SIZE;
+                ui32_done += FAT_SECTOR_SIZE;
+            }
+        }
+        else
+        {
+/* a byte through the file's sector buffer */
+            i32_char = ff_getc(ps_file);
+            if (i32_char < 0)
+            {
+                i32_result = FAT_EIO;
+            }
+            else
+            {
+                pui8_buf[ui32_done] = (uint8_t)i32_char;
+/* one byte further */
+                ui32_done++;
+            }
+        }
+    }
+/* the bytes read, or FAT_EIO */
+    if (i32_result == FAT_OK)
+    {
+        i32_result = (int32_t)ui32_done;
+    }
     return i32_result;
 }
 

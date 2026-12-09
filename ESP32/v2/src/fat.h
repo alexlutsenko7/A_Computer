@@ -69,6 +69,9 @@ typedef struct
 /* sector in the buffer (0xFFFFFFFF: none) */
     uint32_t ui32_lba;
     uint8_t aui8_buf[FAT_SECTOR_SIZE];
+/* the chain as a list (ff_map; NULL: followed along the FAT), its clusters */
+    uint32_t *pui32_map;
+    uint32_t ui32_map_n;
 } FFILE;
 
 /* a file being written (created by fw_create, finished by fw_close) */
@@ -93,10 +96,16 @@ int32_t fat_mount(void);
 int32_t fat_is_fat32(void);
 /* call cb for every entry of a directory; cluster 0 = root directory */
 int32_t fat_list(uint32_t ui32_dir_clus, dir_cb cb, void *p_ctx);
-/* start reading a file */
+/* start reading a file (a list of an earlier file in the same FFILE must be freed first: ff_unmap) */
 void ff_open(FFILE *ps_file, uint32_t ui32_clus, uint32_t ui32_size);
+/* the open file's cluster chain as a list, so a seek backwards does not walk the chain from its start: */
+/* true, or false (no memory, or a chain shorter than the file: the walk stays); ff_unmap frees it */
+bool ff_map(FFILE *ps_file);
+void ff_unmap(FFILE *ps_file);
 /* next byte, or FF_EOF at the end or on a read error */
 int32_t ff_getc(FFILE *ps_file);
+/* up to n bytes into a buffer (whole sectors straight from the card): the bytes read, or FAT_EIO */
+int32_t ff_read(FFILE *ps_file, uint8_t *pui8_buf, uint32_t ui32_count);
 /* set the read position */
 void ff_seek(FFILE *ps_file, uint32_t ui32_pos);
 /* the read position */

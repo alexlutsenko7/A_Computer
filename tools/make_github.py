@@ -11,7 +11,8 @@ import os, re, shutil, sys, fnmatch
 ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.')
 DST = os.path.join(ROOT, 'github')
 
-TOP = ['AMenu', 'LSpectrum', 'L64', 'LTari', 'LNES', 'LMega', 'LNext', 'ZXNEXT', 'FX68K', 'JT12', 'JT89', 'ESP32', 'ESP32_test', 'T65', 'T80', 'DDR_TEST', 'VGA_TEST', 'FirstLight', 'docs', 'tests', 'tools',
+TOP = ['AMenu', 'LSpectrum', 'L64', 'LTari', 'LNES', 'LMega', 'LNext', 'ZXNEXT', 'FX68K', 'JT12', 'JT89',
+       'LDoom', 'LQuake', 'DOOM', 'QUAKE2', 'VEXRISCV', 'JTOPL', 'ESP32', 'ESP32_test', 'T65', 'T80', 'DDR_TEST', 'VGA_TEST', 'FirstLight', 'docs', 'tests', 'tools',
        'Extra_PCB_CycloneIV', 'Extra_PCB_CycloneIV_R2', 'Extra_PCB_Pads_U7', '3D_case', 'README.md', 'LICENSE', 'BUILDING_AND_LICENSES.md', 'IP_BLOCKS.txt']
 
 SKIP_DIRS = {'db', 'incremental_db', 'greybox_tmp', '.qsys_edit', '__pycache__', 'node_modules', '.git',
@@ -36,14 +37,21 @@ SKIP_FILES = ['*.log', 'transcript', '*.rpt', '*.summary', '*.smsg', '*.done', '
               '*.ino.map',                     # ESP32 linker map: holds the Windows user's home path
               '*.ino.elf',                     # ESP32 debug image: same paths (kept locally for addr2line)
               '*.kicad_prl', 'fp-info-cache', '*.lck', '*.dsn', '*.ses',   # KiCad local state, routing files
-              '*.out', '*.marked', '*.pts', 'sim_out.txt', 'testrom.bin']  # LMega simulation by-products
+              '*.out', '*.marked', '*.pts', 'sim_out.txt', 'testrom.bin',  # LMega simulation by-products
+              '*.exe', '*.wav',                # simulators built locally, their sound output
+              '*.wad', '*.WAD', '*.pak', '*.PAK']   # game data: never published (also checked at the end)
 # generated simulation pictures (sim/*.png); documentation pictures stay
 SKIP_PATH_RE = [r'(^|/)sim/[^/]*\.png$', r'(^|/)sim/.*\.bmp$', r'^tests/.*/output_files/',
                 r'^docs/manuals/(build|pdf)/',   # manual previews / PDFs (the PDFs go into INSTALL/)
                 r'^ESP32/v\d/build/(?!esp32\.esp32\.esp32/)',   # arduino-cli's build folder (local paths); the exported binaries stay
                 r'^3D_case/out/L_case_assembly\.step$',   # 16 MB, made by case.py (holds KiCad's part models)
                 r'^LMega/[^/]*/sim/[^/]*\.mem$',    # fx68k's microcode, copied for the simulation (FX68K/ has it)
-                r'^LNES/[^/]*/sim/(w/|batch1\.sh$|list\d\.txt$)']   # Questa library, local test lists
+                r'^LNES/[^/]*/sim/(w/|batch1\.sh$|list\d\.txt$)',   # Questa library, local test lists
+                r'^(LDoom|LQuake)/[^/]*/sw/build/',      # compiler output (the programs are ldoom_rom.hex / lquake_rom.hex)
+                r'^(LDoom|LQuake)/[^/]*/sw/boot/[^/]*\.elf$',
+                r'^(LDoom|LQuake)/[^/]*/sim/iss/(out[^/]*|card)/',   # simulator results, a test card
+                r'^(LDoom|LQuake)/[^/]*/sim/.*\.bin$',   # flash images, a copy of DOOM1.WAD, profiles
+                r'^(LDoom|LQuake)/[^/]*/compile[^/]*$']  # local build logs
 # build outputs: only the programming files
 KEEP_OUTPUT = ['*.sof']                      # (L.jic, the machine files, LUPDATE.BIN and L_loader.jic are made below from the public ROM image)
 
@@ -117,6 +125,11 @@ greybox_tmp/
 !AMenu/*/output_files/LUPDATE.BIN
 !AMenu/*/output_files/machines/
 !AMenu/*/output_files/machines/*.LMC
+# game data (Doom WAD files, Quake pak files): never in the repository
+*.wad
+*.WAD
+*.pak
+*.PAK
 # LNES test results, LMega simulation copies
 LNES/*/sim/t_*/
 LMega/*/sim/src_sim/
@@ -194,7 +207,8 @@ The board's flash holds the machine menu and three machines at a time. You choos
 
 Machines: LSpectrum (ZX Spectrum 128K), L64 (Commodore 64), LTari 800 / LTari 130 (Atari 800XL / 130XE),
 LNES (Nintendo Entertainment System), LMega (Sega Mega Drive / Genesis; 10CL025 board only),
-LNext (ZX Spectrum Next; 10CL025 board only).
+LNext (ZX Spectrum Next; 10CL025 board only), LDoom (id Software's Doom; 10CL025 board only),
+LQuake (id Software's Quake II; 10CL025 board only).
 LNES and LMega are new: they run on the board, but were tried with only a few games when this file was written.
 LNext is the newest: it started NextZXOS on the board in a test set-up; its picture on a monitor, its sound,
 the joysticks and the USB keyboard were not tested yet. LNext needs the Spectrum Next distribution
@@ -213,7 +227,13 @@ Keys, menus, joysticks: <language>/L_User_Manual_<language>.pdf.
 Languages: EN English, SP Espanol, PT Portugues, DE Deutsch, UA Ukrainska, RU Russkiy, CN Zhongwen, KR Hangugeo,
 JP Nihongo.
 
-Not included: games and other programs, the Commodore 64 ROMs (copyrighted) and the Spectrum Next's system files.
+LDoom needs a Doom WAD file anywhere on the card (DOOM1.WAD of the shareware Doom, or your own DOOM.WAD /
+DOOM2.WAD ...). LQuake needs the folder QUAKE2/baseq2 with pak0.pak (the Quake II demo's, or your own full game's
+pak0.pak, pak1.pak, pak2.pak) and the empty folders QUAKE2/baseq2/save/current, save/save0 ... save/save14 and
+QUAKE2/baseq2/scrnshot. Both need the ESP32 firmware v2.
+
+Not included: games and other programs, the Doom and Quake II game data, the Commodore 64 ROMs (copyrighted) and
+the Spectrum Next's system files.
 Get them yourself; see section 5 of the installation guide.
 """)
 
@@ -226,6 +246,16 @@ for d, _, fs in os.walk(DST):
         if sig in data or sig_rev in data:
             sys.exit('DiagROM data left in ' + os.path.join(d, f))
 print('public roms48k.hex, sim/roms.mem, AMenu/<board>/output_files/L.jic, machine files, LUPDATE.BIN and L_loader.jic built (no DiagROM)')
+# game data must never be published: Doom WAD files (IWAD / PWAD) and Quake pak files (PACK) by their contents
+for d, _, fs in os.walk(DST):
+    if '/.git' in d.replace('\\', '/') + '/':
+        continue
+    for f in fs:
+        with open(os.path.join(d, f), 'rb') as g:
+            head = g.read(4)
+        if head in (b'IWAD', b'PWAD') or (head == b'PACK' and f.lower().endswith('.pak')):
+            sys.exit('game data left in ' + os.path.join(d, f))
+print('no game data (WAD / pak files)')
 
 # github/ as a git working copy: files that differ from the last commit only in line endings are put back as
 # committed, so the commit shows only real changes

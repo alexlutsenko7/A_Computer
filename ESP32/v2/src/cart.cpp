@@ -10,6 +10,7 @@
 #include "cart.h"
 #include "util.h"
 #include "fat.h"
+#include "load.h"
 
 /* yes, and one as an unsigned number */
 #define YES 1
@@ -21,6 +22,7 @@
 /* a page of the memory commands: 256 KB */
 #define PAGE_SHIFT 18
 #define PAGE_MASK 0x3FFFFu
+#define PAGE_SIZE 0x40000u
 /* no page chosen yet */
 #define PAGE_NONE 0xFFFFFFFFu
 /* MSTAT / MCLR: the cartridge RAM was written */
@@ -120,8 +122,34 @@ void cart_poke(uint32_t ui32_addr, uint8_t ui8_value)
     snap_cmd(C_MWR, ui32_addr & PAGE_MASK, ui8_value);
 }
 
-/* ui32_count bytes of a file into the SDRAM from ui32_addr on: FAT_OK, FAT_EIO */
-int32_t cart_load(FFILE *ps_file, uint32_t ui32_addr, uint32_t ui32_count)
+/* bytes into the SDRAM from ui32_addr on, page by page, as whole link frames */
+static void cart_write(uint32_t ui32_addr, const uint8_t *pui8_data, uint32_t ui32_count)
+{
+/* local variables */
+    uint32_t ui32_done;
+    uint32_t ui32_piece;
+
+/* start values */
+    ui32_done = 0;
+    ui32_piece = 0;
+    while (ui32_done < ui32_count)
+    {
+        set_page(ui32_addr + ui32_done);
+/* up to the page's end */
+        ui32_piece = PAGE_SIZE - ((ui32_addr + ui32_done) & PAGE_MASK);
+        if (ui32_piece > (ui32_count - ui32_done))
+        {
+            ui32_piece = ui32_count - ui32_done;
+        }
+        mem_write((ui32_addr + ui32_done) & PAGE_MASK, pui8_data + ui32_done, ui32_piece);
+/* the next piece */
+        ui32_done += ui32_piece;
+    }
+}
+
+/* ui32_count bytes of a file into the SDRAM from ui32_addr on, byte by byte (when there is no */
+/* memory for the chunk buffers): FAT_OK, FAT_EIO */
+static int32_t cart_load_bytes(FFILE *ps_file, uint32_t ui32_addr, uint32_t ui32_count)
 {
 /* local variables */
     uint32_t ui32_index;
@@ -146,6 +174,48 @@ int32_t cart_load(FFILE *ps_file, uint32_t ui32_addr, uint32_t ui32_count)
             cart_poke(ui32_addr + ui32_index, (uint8_t)i32_char);
 /* the next byte */
             ui32_index++;
+        }
+    }
+    return i32_result;
+}
+
+/* ui32_count bytes of a file into the SDRAM from ui32_addr on: FAT_OK, FAT_EIO. The file is read */
+/* ahead in chunks (load.cpp) while each chunk goes to the FPGA as whole link frames. */
+int32_t cart_load(FFILE *ps_file, uint32_t ui32_addr, uint32_t ui32_count)
+{
+/* local variables */
+    const uint8_t *pui8_chunk;
+    uint32_t ui32_done;
+    int32_t i32_len;
+/* the result */
+    int32_t i32_result;
+
+/* start values */
+    pui8_chunk = NULL;
+    ui32_done = 0;
+    i32_len = 0;
+/* the chunks' reader */
+    i32_result = load_begin(ps_file, ui32_count);
+    if (i32_result != FAT_OK)
+    {
+/* no memory for it: byte by byte */
+        i32_result = cart_load_bytes(ps_file, ui32_addr, ui32_count);
+    }
+    else
+    {
+        i32_len = load_next(&pui8_chunk);
+        while (i32_len > 0)
+        {
+/* a chunk into the SDRAM */
+            cart_write(ui32_addr + ui32_done, pui8_chunk, (uint32_t)i32_len);
+            ui32_done += (uint32_t)i32_len;
+            i32_len = load_next(&pui8_chunk);
+        }
+        load_end();
+/* the card failed, or the file is too short */
+        if ((i32_len < 0) || (ui32_done != ui32_count))
+        {
+            i32_result = FAT_EIO;
         }
     }
     return i32_result;

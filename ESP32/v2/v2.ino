@@ -32,6 +32,7 @@
 /* the sine of the test tone; the loader */
 #include <math.h>
 #include "src/loader.h"
+#include "src/quake.h"
 #include "src/espat.h"
 
 /* I/O board revision 2: ESP32-WROVER-E-N16R8, its PSRAM on GPIO16 / GPIO17, so the control UART */
@@ -1883,6 +1884,8 @@ static void help(Print &r_out)
         "  status                  connection, target, audio (i2s peak since last status)\r\n"
         "  loader                  SD loader task: state, last link frame, code addresses on its stack\r\n"
         "  shot                    a screenshot, as the Print Screen key makes it\r\n"
+        "  quake [trace on|off]    LQuake: file requests (count, last; trace = each one)\r\n"
+        "  quake mem A L | text A L W   LQuake: memory from A (hex), L bytes (hex), as bytes / rows of W chars\r\n"
         "  ftp                     machine menu: the SD card's FTP server as F4 starts it; again: stop\r\n"
         "  wifi [trace on|off]     LNext's Wi-Fi module: state; trace = its answers on this port too\r\n"
         "  at <line>               a line for the Wi-Fi module as if the Next had sent it (AT+CWLAP ...)\r\n"
@@ -2349,6 +2352,11 @@ static void command(char *pc_line, Print &r_out)
         else if (strcasecmp(pc_cmd, "shot") == 0)
         {
             loader_shot();
+        }
+/* LQuake: its file requests, its memory */
+        else if (strcasecmp(pc_cmd, "quake") == 0)
+        {
+            quake_console(pc_arg);
         }
 /* the machine menu's FTP server as F4 starts it; once more: it stops */
         else if (strcasecmp(pc_cmd, "ftp") == 0)

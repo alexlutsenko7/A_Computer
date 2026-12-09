@@ -13,6 +13,10 @@ L64 (the Commodore 64) has its own section below.
 If either happens again, note: power-up or after a reset, card type/size, keyboard model, whether Ctrl+Alt+Del / F12
 still worked, whether KEY0 or only a power cycle helped, and what the screen/LED showed.
 
+| # | Date | Issue | How often | Workaround | Probable cause (not confirmed) | Possible fix |
+|---|---|---|---|---|---|---|
+| 3 | 2026-12-05 | 10CL025 + I/O board rev 2 + pad board: after a Mega Drive game and Mode held (back to the menu), LMega would not start again (black screen, then the menu); the Mode hold seemed to do nothing in LNES | one session, not reproducible | Unplugging the USB cable; gone with another USB supply | Weak 5 V from the first USB supply: the pads run directly on it (no fuse, no regulator), and so do the keyboard chip and the SD card | Use a USB supply of at least 2 A. If it is seen again: note any error code under the machine line in the menu and whether unplugging only the pads helps |
+
 ## Design limitations (by design or not done yet)
 
 - Memory contention is emulated at Level 1 (2026-10-09: memory and I/O cycles, 128K timing; F5 switches it off);

@@ -63,6 +63,14 @@ yourself): [BUILDING_AND_LICENSES.md](BUILDING_AND_LICENSES.md).**
   of this project). The card is on the ESP32, which moves its sectors to an SD card made of logic inside the FPGA.
   The ESP32 also plays tape files (F12) into the Next's tape input for the 48K / 128K machines and, with I/O board
   revision 2, is the Next's Wi-Fi module (it answers the ESP8266 AT commands; Bluetooth audio keeps playing).
+- **LDoom** (`LDoom/10cl025/README.md`, Cyclone 10 LP 10CL025 board only): id Software's Doom (the original source,
+  `DOOM/`, unchanged) on a small computer of its own: a VexRiscv RV32IM CPU at 56 MHz with 32 MB of SDRAM, a
+  320 x 200 picture, a sound FIFO and an OPL2 FM chip (jtopl2) for the music. Doom, Doom II and Final Doom run; the WAD
+  file is yours (the shareware `DOOM1.WAD` may be shared). Pads and joysticks play it; a menu of the cheat codes.
+- **LQuake** (`LQuake/10cl025/README.md`, Cyclone 10 LP 10CL025 board only): id Software's Quake II (the original
+  source, `QUAKE2/`, unchanged, with a few files patched for the hardware) on a VexRiscv RV32IMF at 66 MHz with four
+  drawing units in the FPGA (spans, surface blocks, models, z spans). The game data (`pak0.pak`) is yours: the demo's
+  or the full game's. A loading bar shows the progress while a level loads.
 - **Machine menu** (`AMenu/ep4_ce15/`): the factory image at flash 0 starts a machine through the Cyclone IV remote update
   block; KEY1 in a machine returns to it.
 - **Fully constrained timing**: every clock and I/O constrained, timing met at all corners.
@@ -95,6 +103,10 @@ AMenu, LSpectrum, L64, LTari and DDR_TEST each hold one subfolder per core board
 | `FX68K/`, `JT12/`, `JT89/` | 68000, YM2612 and SN76489 cores, from the MiSTer Genesis core, unchanged (`SOURCE.md` in each) |
 | `LNext/10cl025/` | **The ZX Spectrum Next** (10CL025 only): Quartus project, `rtl/` (our memories, SDRAM, SD card link, keyboard, video), `sim/`, `tools/` |
 | `ZXNEXT/` | the Spectrum Next core (MiSTer port) and the MiSTer SD card of logic, unchanged (`ZXNEXT/SOURCE.md`) |
+| `LDoom/10cl025/` | **Doom** (10CL025 only): Quartus project, `rtl/` (the computer around VexRiscv), `sw/` (boot ROM, Doom's system layer), `sim/` (instruction set simulator, Questa) |
+| `LQuake/10cl025/` | **Quake II** (10CL025 only): Quartus project, `rtl/` (the computer and the four drawing units), `sw/` (boot ROM, the port, `patched/` Quake II files), `sim/` |
+| `DOOM/`, `QUAKE2/` | id Software's Doom (linuxdoom-1.10) and Quake II (3.19) sources, unchanged (`SOURCE.md` in each); no game data |
+| `VEXRISCV/`, `JTOPL/` | the VexRiscv CPUs (generated Verilog) and the jtopl2 OPL2 core, unchanged (`SOURCE.md` in each) |
 | `T65/` | 6502 core (VHDL), from the MiSTer C64 core, unchanged (`T65/SOURCE.md`) |
 | `tests/` | FPGA test projects: `Test_wires/fpga/` (ESP32 <-> FPGA wiring, FPGA side; the sketch is `ESP32_test/v1/Test_wires/`), `t80_fmax/`, `jtag_rig/` (testing a core board without its I/O board: keys, status and the video picture over JTAG) |
 | `T80/` | Z80 core (VHDL), from the MiSTer ZX Spectrum core, unchanged (`T80/SOURCE.md`) |
@@ -215,6 +227,10 @@ The project's own files are under the MIT licence (`LICENSE`). Third-party parts
 | `LMega/10cl025/rtl/genesis/` (Mega Drive video processor: Gregory Estrade, Till Harbaum, Alexey Melnikov, György Szombathelyi) | BSD-style, see the file headers and `SOURCE.md` |
 | `ZXNEXT/rtl/` (ZX Spectrum Next core: Alvin Albrecht, Victor Trucco, Fabio Belavenuto; MiSTer port Alexey Melnikov), `LNext/10cl025/rtl/next_sdram.v` (after the port's SDRAM controller) | **GPL-3** (the controller: GPL-2 or later) |
 | `ZXNEXT/sys/sd_card.sv` (Till Harbaum, Sorgelig) | LGPL-3 |
+| `DOOM/` (Doom, id Software), `QUAKE2/` (Quake II, id Software) and `LQuake/10cl025/sw/patched/` (changed Quake II files) | **GPL-2** (Quake II: GPL-2 or later): the LDoom and LQuake programs (`ldoom_rom.hex`, `lquake_rom.hex`) are GPL-2 works |
+| `VEXRISCV/` (VexRiscv, Spinal HDL contributors) | MIT (`VEXRISCV/LICENSE`) |
+| `JTOPL/` (jtopl2 OPL2 core, Jose Tejada) | **GPL-3** |
+| Doom WAD files, Quake II pak files (game data) | **not included**: the shareware `DOOM1.WAD` and the Quake II demo's `pak0.pak` are free to share unchanged; the full games are yours |
 | Spectrum Next firmware, ROMs and NextZXOS (`TBBLUE.FW`, `machines/`, `nextzxos/`) | **not included**: get the distribution from specnext.com and copy it to the SD card |
 | `ESP32/v2/` uses ESP32-A2DP (Phil Schatzmann) | Apache-2.0 (library, not included) |
 | ROM images in `LSpectrum/ep4_ce15/roms48k.hex` and `LSpectrum/ep4_ce15/sim/roms.mem` | ZX Spectrum 128 ROMs (c) Amstrad, distributed for emulator use with permission, copyright messages unchanged. Retroleum's DiagROM is not included (its licence is not known): the published image has a copy of the 48K BASIC ROM in that slot; `LSpectrum/ep4_ce15/tools/mk_roms48k.py` builds the image with your own copy |
@@ -222,6 +238,7 @@ The project's own files are under the MIT licence (`LICENSE`). Third-party parts
 | Commodore 64 / 1541 ROMs | **not included**: copyrighted; bring your own (`L64/ep4_ce15/README.md`) |
 | `Extra_PCB_CycloneIV/Extra_PCB_CycloneIV.pretty/` and `Extra_PCB_CycloneIV_R2/Extra_PCB_CycloneIV_R2.pretty/`: footprints adapted from the KiCad libraries (D-Sub 15 HD, pin headers); revision 2's ESP32-WROVER-E footprint is own work from Espressif's land pattern | CC-BY-SA 4.0 with the KiCad library exception (designs made with them, the board files and Gerbers included, are not bound by it); the rest of the boards is MIT |
 
-Because of the GPL-3 parts, the LSpectrum, L64, LMega and LNext bitstreams (and `L.jic`, and their machine files) are GPL-3 works. Details, the
+Because of the GPL-3 parts, the LSpectrum, L64, LMega, LNext and LDoom bitstreams (and `L.jic`, and their machine files) are GPL-3 works;
+the LDoom and LQuake programs (in their machine files) are GPL-2 works. Details, the
 notices the BSD-style cores require, and what was changed in external code: [BUILDING_AND_LICENSES.md](BUILDING_AND_LICENSES.md);
 how much of each part is used: `docs/L_Third_Party.docx`.

@@ -64,6 +64,14 @@ MACHINES = [
     ('LMega', 'LMega', 'LMega', 0x3C, 0x4D440001, ('LMega', 'Sega Mega Drive'), None, 0, ('10cl025',)),
     # the Spectrum Next too; it starts from the SD card (its firmware and ROMs are the user's files there)
     ('LNext', 'LNext', 'LNext', 0x7E, 0x4E580001, ('LNext', 'ZX Spectrum Next'), None, 0, ('10cl025',)),
+    # Doom on a RISC-V CPU: its ROM area holds the program (the boot ROM copies it into the SDRAM); the game's
+    # data (the WAD) comes from the SD card. Tag byte 5A: the last one that reads the same in both bit orders
+    ('LDoom', 'LDoom', 'LDoom', 0x5A, 0x444D0001, ('LDoom', 'Doom, Doom II'), 'LDoom/10cl025/ldoom_rom.hex', 0,
+     ('10cl025',)),
+    # Quake II on a RISC-V CPU with drawing units, as LDoom (the program in its ROM area, the game's data on the
+    # SD card). Tag byte 99: the bytes below 80 that read the same in both bit orders are all taken
+    ('LQuake', 'LQuake', 'LQuake', 0x99, 0x51320001, ('LQuake', 'Quake II'), 'LQuake/10cl025/lquake_rom.hex', 0,
+     ('10cl025',)),
 ]
 # the machines of L.jic, position 1 to 3
 INSTALLED = ('LSpectrum', 'L64', 'LTari800')
@@ -191,12 +199,17 @@ def main():
             sys.exit('missing ' + f)
     os.makedirs('output_files/machines', exist_ok=True)
 
-    # every bitstream once: the menu at 0, the machines 1 MB apart (a scratch layout, only to cut them out)
-    scratch = rpd_of(cof_text(None, 'output_files/L_scratch.pof',
-                              [(0, menu_sof)] + [((i + 1) * MB, sof[m[0]]) for i, m in enumerate(machines)], []),
-                     'L_scratch')
-    menu = trimmed(scratch[:MB])
-    image = {m[0]: trimmed(scratch[(i + 1) * MB:(i + 2) * MB]) for i, m in enumerate(machines)}
+    # every bitstream once: the menu at 0, the machines 1 MB apart (a scratch layout, only to cut them out); the 8 MB
+    # flash holds the menu and seven more, so the machines go in batches of seven
+    image = {}
+    batch = FLASH // MB - 1
+    for b in range(0, len(machines), batch):
+        group = machines[b:b + batch]
+        scratch = rpd_of(cof_text(None, 'output_files/L_scratch.pof',
+                                  [(0, menu_sof)] + [((i + 1) * MB, sof[m[0]]) for i, m in enumerate(group)], []),
+                         'L_scratch')
+        menu = trimmed(scratch[:MB])
+        image.update({m[0]: trimmed(scratch[(i + 1) * MB:(i + 2) * MB]) for i, m in enumerate(group)})
     for k, img in [('menu', menu)] + list(image.items()):
         if img[0x20] != 0x56:                    # the sync byte 6A as SPI reads it
             sys.exit('%s: no configuration image' % k)

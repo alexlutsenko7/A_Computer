@@ -2019,3 +2019,202 @@ Mode pressing to the Mega" (an exception to one function per key, the user's dec
   at once (no wait for the release). LMega still passes Mode to the game (it sees it pressed during the hold too).
 - Builds timing-clean: LNES 7,138 LEs (worst +0.138 ns), LMega 17,995 LEs (worst +0.091 ns). Machine files + L.jic
   remade (label "L 2026-12-03"), `tmp/L_Spectrum_NES_Mega_10cl025.jic` remade. Not simulated; not on hardware yet.
+
+## 2026-12-05: LMega would not start again / NES Mode hold did nothing (one session)
+
+The user saw both on the 10CL025 board; the code holds no cause (the Mode hold in LNES is identical to LMega's
+and is in the programmed build). With another USB supply everything worked: most likely a weak 5 V supply (the pads
+run directly on it). Entry 3 in docs/KNOWN_ISSUES.md. Nothing changed in the sources.
+
+## 2026-12-07: eighth machine LDoom (Doom on a RISC-V CPU), 10CL025 only, not on hardware yet
+
+User: "do a separate Doom machine playable from the joysticks, with the cheat codes"; name LDoom, with music (OPL2);
+Doom and Doom II (the WAD on the card decides); a list of the codes in a menu; Mode held = machine menu as LNES / LMega
+(user said 3 s, kept at 2 s like the others: one constant, `MODE_HOLD_CLKS` in `rtl/LDoom.v`).
+- Third-party copies, unchanged: `DOOM/` (id's linuxdoom-1.10, GPL-2), `VEXRISCV/` (VexRiscv RV32IM, MIT),
+  `JTOPL/` (jtopl2, GPL-3). Details, controls and files: `LDoom/10cl025/README.md`.
+- Build: 9,575 LEs (39 %), timing clean (worst setup +1.109 ns, hold +0.135 ns). Machine file
+  `AMenu/10cl025/output_files/machines/LDoom_10cl025.LMC` (tag 5A, core ID 444D_0001, the program in its ROM area);
+  `tools/mk_flash.py` now cuts the bitstreams out in batches of seven (nine no longer fit one 8 MB scratch image);
+  L.jic and the other machine files byte-identical.
+- Verified: instruction set simulator (`LDoom/10cl025/sim/iss`): title, demos, new game, pad play, LDoom menu,
+  ~30 fps estimated; Questa (`sim/rtl`): boot ROM + self-test PASS, the real Doom binary prints its start-up text;
+  ESP32 `doom.cpp` + `doom_test.cpp` PASS, v2 firmware compiles (1,815,467 bytes).
+- Open: hardware test; the music has only been checked as OPL register writes; tb_ldoom.sv and ldoom_iss.c not yet
+  in the coding standard; CLAUDE.md, IP_BLOCKS.txt, manuals, github/ not updated.
+
+## 2026-12-07: ninth machine LQuake (Quake II on a RISC-V CPU with drawing units), 10CL025 only, not on hardware yet
+
+User: Quake II on the 10CL025 (after a Google AI chat claiming 20-30 fps): measure first; then "something better than
+span rasterizer plus surface-cache block will be acceptable"; "15 fps is better and shall be aimed but 12.5 is
+acceptable"; finally "continue unattended with a goal of having full game running".
+- Evaluation (`tmp/q2_eval`, kept): ISS of RV32IMF, profile, accelerator models; FPU core size; each unit written in
+  Verilog and tested against vectors the ISS logs from the real game; whole-machine fits. Findings: block RAM is the
+  limit, not logic; the colormap must be on chip whole (its rows sweep); the CPU tops out near 70-73 MHz in the full
+  chip, so 15 fps is out of reach (units that took no time would give 12.7 fps at 66 MHz).
+- The machine: `LQuake/10cl025` (README.md is the reference). LDoom's machine + VexRiscv RV32IMF 8 KB caches
+  (`VEXRISCV/VexRiscvLQ.v` + `GenLQuake.scala`), CPU 66 MHz, SDRAM 132 MHz CAS latency 3 (md_sdram's parameter; SDC
+  input 5.5 ns), four drawing units (`lq_span`, `lq_blocks`, `lq_poly`, `lq_zspan`) behind `lq_accel.v` with shared
+  caches (`lq_cache.v`) and colormap, the units' port and posted write FIFO in `lq_bus.v`; `dm_video.v` got geometry
+  parameters (LDoom's defaults, its bitstream unchanged). id's source unchanged in `QUAKE2/` (GPL-2, SOURCE.md).
+- Flash: machine byte 0x99 (tag bytes must read the same in both bit orders; those below 0x80 are all taken), the tag
+  word in the boot ROM is 0x66995AA5 (bytes A5 5A 99 66, read low byte first; LDoom's palindrome hid the order),
+  core ID 5132_0001; `mk_flash.py` has the entry.
+- ESP32 (`ESP32/v2/src/quake.cpp`): the card's folder QUAKE2, requests read at an offset / write / delete / list
+  through LDoom's mailbox, long names and 8.3 names; `quake_test.cpp` in the host tests; v2 firmware compiles.
+- Verified: units against Quake II's own drawing (spans 99,482/99,484, blocks and models all, z all); all four through
+  the bus and SDRAM model (274,737/274,739); the whole computer booting the self-test from the flash model in Questa
+  (`sim/rtl/run_machine.sh`); the game in the ISS (menus, new game, play, sound, save / load, level files).
+  Timedemo 12.0 fps at 66 MHz (software renderer alone 6.5). Build 22,080 LEs (90 %), 65 / 66 M9K, timing clean.
+- Open: hardware test; the ISS additions are not in the coding standard; manuals, CLAUDE.md overview, github/.
+
+## 2026-12-08: LDoom's first hardware test failed: two faults found and fixed (also in LQuake)
+
+User's screens: the start-up text with each line's first 4 characters twice ("LDooLDoom stopped"), then
+"W_ReadLump: only read 0 of 9234 on lump 105", on another try "W_GetNumForName: TEXTURE1 not found".
+- Picture: `dm_video.v` stepped to the next 32-byte run (and ended a line's request) when the run's "done" came, but
+  `dm_bus` starts the next run on that same clock, still with the old address: every line showed run 0 twice and
+  lost run 8. Now the address steps (or the request ends) on the run's last word, two clocks earlier. Shared with LQuake.
+- WAD: the ESP32 writes the SDRAM a byte at a time through `esp_link` (a byte every 1 us at 8 MHz); `esp_link`
+  drops a byte that arrives while the last is still being written (its error flag, which the firmware never read).
+  In `dm_bus` the frame fetch came first and takes 10 runs back to back: a byte waited up to 2.4 us, about 2 % were
+  lost (holes keep what the SDRAM held: different errors on each try). MRD reads came back 0xEE / shifted alike.
+  Now: the ESP32's byte port comes before the frame fetch (`dm_bus.v`, `lq_bus.v`; a byte takes ~0.1 us), and the
+  bridge in `LDoom.v` / `LQuake.v` answers a write as soon as it is handed on (posted). Longest byte 339 ns (LDoom),
+  303 ns (LQuake).
+- ESP32 (`ESP32/v2/src/esp_hw.cpp`, all machines): after each MWR / MRD frame a STAT frame; a frame the link reports
+  damaged is sent again (3 tries, "loader: link error ..." on the console); the MRD cache is also cleared when MCTL
+  (the memory page) is written.
+- New bench `sim/rtl/run_xlink.sh` (LDoom and LQuake): SPI master at 8 MHz -> real esp_link / tape_loader -> the
+  bridge's own lines out of the top file -> the SoC, video running: bytes, error flag, reads back, every fetched
+  line. Old RTL: 134 / 6144 bytes lost, 250 / 256 read wrong, all lines wrong; new: PASS. LDoom self-test PASS
+  (bench now clears the register file; the test needs +define+RUN_MS=15).
+- LDoom rebuilt: 9,575 LEs, timing clean (worst +0.131 ns). Machine file remade (only LDoom / LQuake files changed);
+  v2 firmware uploaded to the board; card update in `tmp/ldoom_update_2026-12-08/` (README.txt), `tmp/ldoom_sd_card`
+  updated. LQuake: see below.
+- **LDoom works on hardware (user, 2026-12-08)** with this update.
+- LQuake with the same fixes: rebuilt with fitter SEED 3 (seed 1 -0.159 ns, seed 2 -0.077 ns on the 66 MHz clock;
+  seed 3 clean, worst +0.092 ns), 22,073 LEs; whole-computer self-test PASS (+define+RUN_MS=20); run_xlink.sh PASS;
+  machine file remade (only LQuake's changed); update in `tmp/lquake_update_2026-12-08/` (README.txt). Not on hardware yet.
+
+## 2026-12-08: faster loading of game files (ESP32/v2 firmware only)
+
+User: the WAD loads slowly; options 1 + 2 chosen (whole blocks; card read during the link transfer).
+- `fat.cpp`: `ff_read()` (whole sectors straight into the caller's buffer; the cluster walk is `ff_lba()`, also
+  used by `ff_getc`). `load.cpp` (new): read-ahead in 16 KB chunks, 3 buffers (PSRAM); on the ESP32 a reader task
+  on core 0 (priority 1, one tick pause per chunk) fills them while the loader (core 1) sends; on the PC sequential.
+- `esp_hw.cpp`: `mem_write()` (hal.h): a block as whole 1 KB MWR frames (each checked, resent on a link error).
+  `cart.cpp`: `cart_load` = load_begin / load_next / cart_write (page by page); byte path kept as fallback when
+  there is no memory. All cartridge machines (LNES, LMega, LDoom, LQuake) use it.
+- `doom.cpp` logs "LDoom: WAD loaded, N bytes in M ms" on the console. Host tests: mem_write / log_line in
+  cart_test, doom_test, quake_test; load.cpp linked; HOST TEST PASSED. Firmware 1,819,367 bytes, uploaded to the
+  board (COM12); `ESP32/v2/build` export and both update folders' LESP32.BIN are this build.
+- Not measured on hardware yet (the load time line was not caught before the user's PC reboot); expected ~2x faster
+  (link floor 1 us / byte: DOOM1.WAD ~4.5 s, DOOM2.WAD ~15 s). Further option if needed: start the game at once and
+  load in the background; faster link (FPGA, 16 MHz).
+- On hardware (user, 2026-12-08): the WAD loads, visibly faster; the exact time was not logged.
+
+## 2026-12-08: LQuake's first hardware try: black screen = ESP32 crash in quake_start (fixed)
+
+User: Doom II works in LDoom; LQuake gives a black screen. The ESP32 console (COM12) showed a restart loop:
+LoadProhibited at address 0 in `qfind_cb` -> `same_name` from `quake_start()`: the search for the folder QUAKE2 set
+the 8.3 name but left the long-name text (`pc_comp`) NULL, so the first other folder in the card's root crashed it
+(the host test's card had only QUAKE2). Fix in `ESP32/v2/src/quake.cpp` (`QUAKE_DIR_NAME`); the host test's card now
+has GAMES, MACHINES, ZXNEXT beside QUAKE2 (old code crashes there, new: HOST TEST PASSED). Firmware uploaded to the
+board (COM12); LESP32.BIN in the LQuake / LDoom update and card folders replaced. LQuake itself not seen running yet.
+- Second try (same day): the game loads (1,915 file requests, 23 MB of pak0.pak in about 80 s, the program in the SDRAM
+  intact), and as soon as it draws, memory everywhere is overwritten: a 4 KB test pattern written by the ESP32 was
+  replaced within 25 s by 16-bit words like 0x7B67 x 16, 0x7B68 x 16 (z-buffer values), the program too. A drawing
+  unit writes to wrong addresses on hardware (not in any simulation).
+- Tools: ESP32/v2 console `quake` (requests served, the last one; `trace on`; `mem A L`, `text A L W`, `fill A L V`
+  through the link's memory port, fresh reads); Quake II console variable `lq_units` (1 spans, 2 surface blocks,
+  4 models, 8 z spans; default 15; a cleared bit = the CPU draws that part with id's code; `sw/port/q2_accel.c`;
+  checked in the ISS with 15 and 0). Game rebuilt (boot ROM unchanged, so the bitstream stays), machine file remade
+  (only LQuake's changed), in tmp/lquake_update_2026-12-08 and tmp/lquake_sd_card.
+- Third try (`set lq_units 7` in QUAKE2/baseq2/autoexec.cfg): the same; not confirmed that the setting was read (its
+  variable was already overwritten when read). Stopped here; next: JTAG + USB connected, runs started from the PC.
+
+## 2026-12-08 (evening, unattended): LQuake's memory fault found and fixed: a race in the model triangles' packages
+
+User: board on JTAG and the ESP32's USB; "find what went wrong with Quake", unattended.
+- Way: flash = menu + LSpectrum, LDoom, LQuake (a one-off .jic made by a copy of mk_flash.py with other file names),
+  LQuake started over JTAG; the program in the SDRAM compared with `lquake.bin` through the ESP32 console (`quake mem`).
+  The failing image fails every time the same way (bytes identical between runs) about 5 s after the load: not noise.
+  With all units off (the CPU draws everything) the memory stays intact.
+- Cause (software, `sw/patched/r_polyse.c`): a model triangle with two right edges is drawn in two parts from one
+  package array; the first part's end mark (count -999999) is written into the package where the second part starts,
+  the first part is sent to the model unit, then the CPU at once puts the package's own count back for the second part.
+  The unit runs behind the 64-command FIFO and usually reads the packages later: it misses the end mark, runs on with
+  the wrong span counts, a negative count gives ~4 billion pixels, and the unit's pixel and z writes sweep the whole
+  SDRAM (low byte fixed per place, high byte stepping every few seconds: pixel and z sweeps over each other). The
+  instruction set simulator did every command at once, so it never saw this; the RTL tests used logged vectors.
+- Fix: the second part goes to the unit as a copy in the next ring slot (end mark and first count set in the copy; the
+  sent array is not touched again); the CPU's own drawers (other than the opaque one) as before after acc_sync. The
+  ring stays 8 (each part is 14 FIFO commands, so at most ~6 slots are in flight).
+- `sim/iss/iss_q2.c`: `ISS_DEFER=1` holds the commands in a 64-entry queue as `lq_accel` (done when it is full or the
+  CPU reads ACC_HI). Old code: the timedemo derails after 219 of 633 frames (a misaligned access); new: all 633,
+  11.6 fps.
+- On the board: all four units on, memory intact over 10 minutes, the demo plays and changes maps; a frame read back
+  through the ESP32 shows the game. FPGA and ESP32 firmware unchanged.
+- `sw/build.sh`: `LQ_DEFS=-DLQ_UNITS_START=n` makes a game whose `lq_units` starts at n (test builds).
+- Machine file remade (only LQuake's changed; L.jic identical), copied to tmp/lquake_update_2026-12-08 and
+  tmp/lquake_sd_card; the board's flash = menu + LSpectrum, LDoom, LQuake (this build, tmp/L_Spectrum_Doom_Quake_10cl025.jic). Bluetooth was disconnected at
+  the user's request (console `disconnect`; `connect` brings the headphones back).
+- Open: playing by hand (keys, pads, sound, saving), speed on hardware; optional FPGA guard in lq_poly for counts <= 0.
+
+## 2026-12-09: LQuake loads faster and shows a loading bar; the full game's paks on the card set
+
+User: the loading is too slow and shows no progress; the full game's paks (3.20: pak0 183,997,730 bytes, pak1, pak2;
+checked: valid pak directories, 3,307 + 279 + 2 files) moved into `tmp/lquake_sd_card/QUAKE2/baseq2/` (the demo's pak0
+kept in `tmp/lquake_demo_pak/`); "go with A and B with a bar showing the progress".
+- Measured first (ISS, new `ISS_MBOXLOG` request log; matches the board's 1,915 requests / 23 MB): 1,903 requests,
+  23.4 MB for 17.4 MB of distinct bytes, 476 of them only a file's size (Quake opens the pak for every file); the CPU
+  spent 16.6 s of the loading, 36 % copying bytes one by one from the uncached transfer buffer and 35 % in the C
+  library's memcpy / memset, which are byte loops in newlib nano.
+- Game (`LQuake/10cl025/sw/port`): `q2fix.h` maps Quake II's `fread` to `lq_fread` (`q2_files.c`): the bytes at the
+  stream's position read past the C library's 1 KB buffer, then the stream set behind them; `_read` asks a read of
+  4 KB or more exactly (straight into the caller's memory), smaller ones through the 16 KB piece; `copy_in` reads the
+  transfer buffer a word at a time; 16 file sizes remembered (forgotten on a write / delete). `lq_mem.c`: word-wide
+  memcpy / memset. After: 637 requests, 20.3 MB (the rest of the repeats is Quake reading each map twice, server and
+  renderer), the CPU's part 6.5 s.
+- Bar (`lq_load.c`, `lq_sv.c`, hooks in `q2_vid.c` / `lq_con.c`): while `cls.disable_screen` is set or the text screen
+  is on, every request's bytes are counted and a bar is drawn every 100 ms near the bottom of the picture on the screen
+  (palette colours nearest to white / amber / black); the loading's name = the server's map ("startup" at the start);
+  its bytes kept in `QUAKE2/baseq2/lqload.txt` when it ends (1 MB or more, changed by more than 1/32), so the next load
+  of that map shows per cent, a first one the megabytes and a moving block.
+- ESP32/v2 (`fat.cpp`): `ff_map` / `ff_unmap`: a file's cluster chain as a list (PSRAM), used by `ff_lba`; `quake.cpp`
+  maps the file kept open when it is 1 MB or larger (the full pak0: about 5,600 clusters of 32 KB; before, each read
+  backwards walked the chain from the start). Host test: 300 reads anywhere in a pak of 6,144 clusters; HOST TEST PASSED.
+- Checked in the ISS: start + a new game (demo pak; bar on the text screen and under the plaque), start with the full
+  game's paks (its demo plays base2), save and load. Firmware compiled (1,821,531 bytes); machine file remade (only
+  LQuake's changed; FPGA unchanged); `tmp/lquake_sd_card` has the new `LESP32.BIN` and `MACHINES/LQuake_10cl025.LMC`.
+- Not on hardware yet (the board was not connected). Not measured on the board: the new load time.
+- Same day (user): no attract demo at the start, the menu kept: `q2_sys.c` starts Quake II with `+menu_main` (a command
+  on the command line: Quake drops its start-up plaque and skips `d1`). Esc / Start closes and reopens the menu; the
+  console key while no game runs still starts the demo loop (Quake's own rule). ISS with the full game's paks: the menu
+  is up 2 s after the start; Game -> Easy loads base1 with the bar (15-17 MB now: the models and sounds the demo used
+  to load come with the first level), CPU part 6.5 s. `sim/iss/game.script` / `save.script`: the first Esc (it opened
+  the menu over the demo) taken out; save and load as before. Machine file remade (only LQuake's), in `tmp/lquake_sd_card`.
+  Estimate for the board: menu after ~5-8 s, New Game -> playing ~25-30 s.
+
+## 2026-12-09: Print Screen in LQuake and LMega
+
+User: Print Screen should always save a picture; scope chosen: LQuake + LMega (the refusals while a tape records or
+the F3 / F4 menus are open stay). Before: LQuake fell through to the Spectrum's handler (freeze request, error note),
+LMega answered "No screenshot on LMega".
+- LQuake: the program writes the block at `SHOT_BASE` (as LDoom's: magic, the shown picture's address, the palette;
+  `q2_vid.c` `pal_set` / `shot_frame`, the text screen too) and waits in `SWimp_EndFrame` while MCTL bit 29 is set
+  (`R_MCTL` already returns the whole word: no FPGA change). ESP32 `quake_screenshot`: 320 x 240, 256-colour BMP in
+  the card's folder QUAKE2 (`quake_folder()`, main.cpp picks the folder). Host test: the BMP read back, pixels right.
+- LMega (FPGA): `md_fb.v` gets `freeze` (no pixels written; a picture cut off by it does not become the newest) and
+  `newest_buf`; `LMega.v`: md_fb on = frame buffer mode or MCTL bit 3 (grab), freeze = bit 4; MSTAT [2:1] newest
+  buffer, [11:3] lines, [12] 320 wide. ESP32 `md_screenshot`: grab, 100 ms, freeze, 40 ms, the picture read from the
+  SDRAM (0x500000 + buffer * 256 KB + line * 1 KB + column * 2; even byte green / blue, odd red), 24-bit BMP in the
+  file list's folder, then the word as before; the game runs on. `sim/run_fb_sim.sh` extended (freeze in the middle of
+  a picture: newest kept, no writes after the FIFO drained, new pictures after the release): PASS. Cartridge host
+  test: grab + freeze seen, word restored, BMP size and pixels right. Build: 17,985 LEs (73 %), timing clean (worst
+  setup +1.115 ns, hold +0.343 ns).
+- HOST TEST PASSED; firmware 1,822,411 bytes; machine files remade (LMega's and LQuake's changed), staged with
+  `LESP32.BIN` in `tmp/lquake_sd_card`. Not on hardware. Manuals (9 languages) still say "not in LMega" and do not cover
+  LDoom / LQuake yet.
+

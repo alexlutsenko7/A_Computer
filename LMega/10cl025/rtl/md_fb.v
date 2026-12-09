@@ -17,6 +17,11 @@
 /* screen (line_done = the next line is on screen), into a 4-line buffer that md_video reads */
 /* (rd_addr = {line[1:0], column}, rd_q one clock later). */
 /* SDRAM port: md_mem's (fbr_* run reads, fbw_* single writes); one access at a time. */
+/* */
+/* Print Screen: the ESP32 turns the writer on also outside this mode ("on" = the mode or the grab bit), */
+/* waits a few pictures, then freezes it: no more pixels are written and a picture cut off by the freeze */
+/* does not become the newest; the newest complete picture (newest_buf, pic_lines, pic_h40) stays in the */
+/* SDRAM for the ESP32 to read. Without frame_start the reader fetches nothing. */
 `default_nettype none
 
 module md_fb (
@@ -31,6 +36,8 @@ module md_fb (
     input  wire        h40,
 /* the mode is on (quasi-static); off: nothing is written or fetched */
     input  wire        on,
+/* Print Screen: no more pixels written (quasi-static) */
+    input  wire        freeze,
 
     input  wire        clk_sd,
     input  wire        rst_sd_n,
@@ -50,9 +57,10 @@ module md_fb (
     input  wire        line_done,
     input  wire [10:0] rd_addr,
     output reg  [11:0] rd_q,
-/* the stored picture: lines, 320 pixels per line */
+/* the stored picture: lines, 320 pixels per line, its buffer (mclk) */
     output reg  [8:0]  pic_lines,
-    output reg         pic_h40
+    output reg         pic_h40,
+    output wire [1:0]  newest_buf
 );
 
 /* the last of the three buffers; the buffer read after reset */
@@ -83,6 +91,9 @@ reg  [1:0]  rb_s1 = BUF_START_RD, rb_s2 = BUF_START_RD;
 reg  [8:0]  wx = 9'd0, wy = 9'd0;
 reg         hbl_d = 1'b1, vbl_d = 1'b1, line_had = 1'b0;
 reg  [1:0]  on_m = 2'b00;
+reg  [1:0]  frz_m = 2'b00;
+/* the writer writes: on and not frozen */
+wire        w_on = on_m[1] && !frz_m[1];
 /* the pixel handed to the FIFO: {buffer, line, column, colour} */
 reg  [30:0] w_word = 31'd0;
 reg         w_tgl = 1'b0;
@@ -93,11 +104,12 @@ begin
     hbl_d <= hbl;
     vbl_d <= vbl;
     on_m  <= {on_m[0], on};
+    frz_m <= {frz_m[0], freeze};
 /* the buffer on screen, from the reader's clock (twice as fast, same source) */
     rb_s1 <= rb;
     rb_s2 <= rb_s1;
 /* a pixel of the picture */
-    if (ce_pix && !hbl && !vbl && on_m[1] && wy < LINES_MAX)
+    if (ce_pix && !hbl && !vbl && w_on && wy < LINES_MAX)
     begin
         w_word   <= {wb, wy[7:0], wx, r, g, b};
         w_tgl    <= !w_tgl;
@@ -120,7 +132,7 @@ begin
     if (vbl && !vbl_d)
     begin
         wy <= 9'd0;
-        if (wy != 9'd0)
+        if (wy != 9'd0 && w_on)
         begin
 /* the newest picture */
             newest    <= wb;
@@ -131,6 +143,8 @@ begin
         end
     end
 end
+
+assign newest_buf = newest;
 
 /* ---- FIFO (clk_sd): w_tgl / w_word come from mclk, which is synchronous ---- */
 reg  [30:0] fifo [0:511];

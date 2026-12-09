@@ -133,10 +133,43 @@ rm -rf $W/cart && mkdir -p $W/cart/tree
 python3 -I mkcart.py $W/cart/tree
 python3 -I ../tools/mkimg.py $W/cart/card.img $W/cart/tree --fat 32 --mbr --spc 1 --mb 64 > /dev/null
 ${GCC%gcc.exe}g++.exe -O2 -Wall -Wextra -o $W/cart/cart_test.exe cart_test.cpp \
-    ../../../ESP32/v2/src/cart.cpp ../../../ESP32/v2/src/nes.cpp ../../../ESP32/v2/src/md.cpp ../../../ESP32/v2/src/shot.cpp ../../../ESP32/v2/src/fat.cpp ../../../ESP32/v2/src/util.cpp
+    ../../../ESP32/v2/src/cart.cpp ../../../ESP32/v2/src/load.cpp ../../../ESP32/v2/src/nes.cpp ../../../ESP32/v2/src/md.cpp ../../../ESP32/v2/src/shot.cpp ../../../ESP32/v2/src/fat.cpp ../../../ESP32/v2/src/util.cpp
 echo "Cartridge machines:"
 (cd $W/cart && ./cart_test.exe card.img tree > cart.log) || fail=1
 sed 's/^/  /' $W/cart/cart.log
+# LDoom (doom.cpp + cart.cpp): a WAD larger than the browser's size field, the game's file requests through the
+# mailbox, Print Screen; a model of the FPGA's memory port and mailbox bit
+rm -rf $W/doom && mkdir -p $W/doom/tree
+python3 -I - $W/doom/tree <<'PY'
+import os, struct, sys
+d = sys.argv[1]
+big = bytearray(b'IWAD' + struct.pack('<II', 0, 12))
+big += bytes((i * 7 + (i >> 9)) & 255 for i in range(4718592 - len(big)))
+open(os.path.join(d, 'BIG.WAD'), 'wb').write(big)
+open(os.path.join(d, 'BAD.WAD'), 'wb').write(b'NOTAWAD!' * 64)
+open(os.path.join(d, 'LDOOM.CFG'), 'wb').write(bytes((65 + i % 26) for i in range(200)))
+PY
+python3 -I ../tools/mkimg.py $W/doom/card.img $W/doom/tree --fat 32 --mbr --spc 1 --mb 64 > /dev/null
+${GCC%gcc.exe}g++.exe -O2 -Wall -Wextra -o $W/doom/doom_test.exe doom_test.cpp \
+    ../../../ESP32/v2/src/doom.cpp ../../../ESP32/v2/src/cart.cpp ../../../ESP32/v2/src/load.cpp ../../../ESP32/v2/src/shot.cpp ../../../ESP32/v2/src/fat.cpp ../../../ESP32/v2/src/util.cpp
+echo "LDoom:"
+(cd $W/doom && ./doom_test.exe card.img tree > doom.log) || fail=1
+sed 's/^/  /' $W/doom/doom.log
+# LQuake (quake.cpp + cart.cpp): the game's file requests (read at an offset, write, delete, list) in the card's
+# folder QUAKE2, through a model of the FPGA's memory port and mailbox bit
+rm -rf $W/quake && mkdir -p $W/quake/tree/QUAKE2/baseq2/save/current $W/quake/tree/GAMES $W/quake/tree/MACHINES $W/quake/tree/ZXNEXT
+python3 -I - $W/quake/tree <<'PY'
+import os, sys
+d = os.path.join(sys.argv[1], 'QUAKE2', 'baseq2')
+open(os.path.join(d, 'pak0.pak'), 'wb').write(bytes((i * 7 + (i >> 9)) & 255 for i in range(3145728)))
+open(os.path.join(d, 'config.cfg'), 'wb').write(bytes((65 + i % 26) for i in range(300)))
+PY
+python3 -I ../tools/mkimg.py $W/quake/card.img $W/quake/tree --fat 32 --mbr --spc 1 --mb 64 > /dev/null
+${GCC%gcc.exe}g++.exe -O2 -Wall -Wextra -o $W/quake/quake_test.exe quake_test.cpp \
+    ../../../ESP32/v2/src/quake.cpp ../../../ESP32/v2/src/cart.cpp ../../../ESP32/v2/src/load.cpp ../../../ESP32/v2/src/fat.cpp ../../../ESP32/v2/src/util.cpp ../../../ESP32/v2/src/shot.cpp
+echo "LQuake:"
+(cd $W/quake && ./quake_test.exe card.img > quake.log) || fail=1
+sed 's/^/  /' $W/quake/quake.log
 # LNext's sector server (next.cpp): a model of the FPGA's SD card port and a card in memory
 rm -rf $W/next && mkdir -p $W/next/tree/ZXNEXT/machines/next
 # a card with the Next's files in the folder ZXNEXT (shown to the machine as its root directory)

@@ -70,6 +70,10 @@
 #define ID_MD 0x4D440001u
 /* "NX": LNext (ZX Spectrum Next) */
 #define ID_NX 0x4E580001u
+/* "DM": LDoom (Doom on the FPGA's RISC-V CPU) */
+#define ID_DM 0x444D0001u
+/* LQuake ("Q2") */
+#define ID_Q2 0x51320001u
 /* the machine menu, without and with the flash stream, and with the machine positions */
 #define ID_MN 0x4D4E0001u
 #define ID_MN2 0x4D4E0002u
@@ -150,6 +154,8 @@
 /* microseconds: chip select to the first clock, and the last memory write after its frame */
 #define CS_DELAY_US 1
 #define MWR_DELAY_US 2
+/* a memory frame the link reports damaged (a byte dropped or late) is sent again, at most this often */
+#define LINK_TRIES 3
 /* the FPGA's clock ticks per microsecond */
 #define CLK_PER_US 56
 /* the loader task: stack, priority, core */
@@ -205,7 +211,8 @@ enum
     R_TIMER = 0x18,
     R_SNAPCTL = 0x2C,
     R_SNAPCMD = 0x30,
-    R_SNAPDAT = 0x34
+    R_SNAPDAT = 0x34,
+    R_MCTL = 0x48
 };
 
 /* snapshot port commands (snap.cpp) */
@@ -246,6 +253,8 @@ int32_t g_i32_machine_atari;
 int32_t g_i32_machine_nes;
 int32_t g_i32_machine_md;
 int32_t g_i32_machine_next;
+int32_t g_i32_machine_doom;
+int32_t g_i32_machine_quake;
 int32_t g_i32_machine_menu;
 /* hw.h: 1 = the menu has the three machine positions (link version 3) */
 int32_t g_i32_menu_positions;
@@ -398,21 +407,59 @@ static void flush_osd(void)
     }
 }
 
-/* the collected memory writes as one frame */
+/* a STAT frame: reads (and clears) the link's error flags into the receive buffer */
+static void stat_frame(void)
+{
+    g_aui8_ftx[F_CMD] = CMD_STAT;
+/* zeros clock the flags out */
+    memset(g_aui8_ftx + F_REG, 0, FRAME_STAT_ZEROS);
+    frame(FRAME_STAT_LEN);
+}
+
+/* the link's error flag after a frame (read and cleared): a byte was dropped or late */
+static bool link_damaged(void)
+{
+/* local variables */
+    bool b_damaged;
+
+/* the flags */
+    stat_frame();
+    b_damaged = ((g_aui8_frx[F_STAT_FLAGS] & STAT_STREAM_ERROR) != 0);
+/* said on the console: it should never happen */
+    if (b_damaged)
+    {
+        Serial.printf("loader: link error after a memory frame, sent again\r\n");
+    }
+    return b_damaged;
+}
+
+/* the collected memory writes as one frame (again when the link dropped a byte) */
 static void flush_mwr(void)
 {
+/* local variables */
+    int32_t i32_try;
+    bool b_again;
+
+/* start values: one try at least */
+    i32_try = 0;
+    b_again = true;
     if (g_i32_mwr_n != 0)
     {
-        g_aui8_ftx[F_CMD] = CMD_MWR;
+        while (b_again)
+        {
+            g_aui8_ftx[F_CMD] = CMD_MWR;
 /* the first address, then the bytes */
-        g_aui8_ftx[F_MWR_ADDR] = g_ui32_mwr_addr >> SHIFT_WORD;
-        g_aui8_ftx[F_MWR_ADDR + BYTE_1] = g_ui32_mwr_addr >> SHIFT_BYTE;
-        g_aui8_ftx[F_MWR_ADDR + BYTE_2] = g_ui32_mwr_addr;
+            g_aui8_ftx[F_MWR_ADDR] = g_ui32_mwr_addr >> SHIFT_WORD;
+            g_aui8_ftx[F_MWR_ADDR + BYTE_1] = g_ui32_mwr_addr >> SHIFT_BYTE;
+            g_aui8_ftx[F_MWR_ADDR + BYTE_2] = g_ui32_mwr_addr;
 /* the collected bytes */
-        memcpy(g_aui8_ftx + F_MWR_DATA, g_aui8_mwr_buf, g_i32_mwr_n);
-        frame(F_MWR_DATA + g_i32_mwr_n);
+            memcpy(g_aui8_ftx + F_MWR_DATA, g_aui8_mwr_buf, g_i32_mwr_n);
+            frame(F_MWR_DATA + g_i32_mwr_n);
 /* the last byte's write finishes after the frame */
-        delayMicroseconds(MWR_DELAY_US);
+            delayMicroseconds(MWR_DELAY_US);
+            i32_try++;
+            b_again = link_damaged() && (i32_try < LINK_TRIES);
+        }
         g_i32_mwr_n = 0;
     }
 }
@@ -426,6 +473,37 @@ static void flush_all(void)
     flush_mwr();
 }
 
+
+/* bytes into the machine's memory from ui32_addr on (inside the page MCTL chose), as whole */
+/* MWR frames (each checked and sent again when the link dropped a byte) */
+void mem_write(uint32_t ui32_addr, const uint8_t *pui8_data, uint32_t ui32_count)
+{
+/* local variables */
+    uint32_t ui32_done;
+    uint32_t ui32_piece;
+
+/* start values: what was collected goes first */
+    ui32_done = 0;
+    ui32_piece = 0;
+    flush_all();
+/* the read cache is no longer valid */
+    g_i32_mrd_n = 0;
+    while (ui32_done < ui32_count)
+    {
+        ui32_piece = ui32_count - ui32_done;
+        if (ui32_piece > MWR_BUF_LEN)
+        {
+/* a frame's worth */
+            ui32_piece = MWR_BUF_LEN;
+        }
+        memcpy(g_aui8_mwr_buf, pui8_data + ui32_done, ui32_piece);
+        g_ui32_mwr_addr = ui32_addr + ui32_done;
+/* sent as one frame */
+        g_i32_mwr_n = (int32_t)ui32_piece;
+        flush_mwr();
+        ui32_done += ui32_piece;
+    }
+}
 /* register proxies (hw.h) */
 
 /* the ESP32's clock as the FPGA's 56 MHz count */
@@ -530,15 +608,6 @@ void *ext_alloc(uint32_t ui32_size)
 void log_line(const char *pc_text)
 {
     Serial.printf("loader: %s\r\n", pc_text);
-}
-
-/* a STAT frame: reads (and clears) the link's error flags into the receive buffer */
-static void stat_frame(void)
-{
-    g_aui8_ftx[F_CMD] = CMD_STAT;
-/* zeros clock the flags out */
-    memset(g_aui8_ftx + F_REG, 0, FRAME_STAT_ZEROS);
-    frame(FRAME_STAT_LEN);
 }
 
 /* flash stream (flash.h): one FLS frame, then STAT for its error flag */
@@ -664,6 +733,9 @@ static void snap_command(uint32_t ui32_value)
 /* a wait's start, a byte count */
     uint32_t ui32_start;
     int32_t i32_count;
+/* a read frame's tries */
+    int32_t i32_try;
+    bool b_again;
 
 /* start values */
     ui32_cmd = ui32_value >> SNAP_CMD_SHIFT;
@@ -671,6 +743,9 @@ static void snap_command(uint32_t ui32_value)
     ui32_start = 0;
 /* the command counts as done */
     i32_count = 0;
+    i32_try = 0;
+/* no read frame yet */
+    b_again = false;
     g_b_snap_done = true;
     if (ui32_cmd == C_MWR)
     {
@@ -705,18 +780,26 @@ static void snap_command(uint32_t ui32_value)
             {
                 i32_count = (int32_t)(SPEC_MEM - ui32_addr);
             }
+            i32_try = 0;
+            b_again = true;
+/* again when a byte came too late */
+            while (b_again)
+            {
 /* the frame: command and address */
-            g_aui8_ftx[F_CMD] = CMD_MRD;
-            g_aui8_ftx[F_MRD_ADDR] = ui32_addr >> SHIFT_WORD;
-            g_aui8_ftx[F_MRD_ADDR + BYTE_1] = ui32_addr >> SHIFT_BYTE;
+                g_aui8_ftx[F_CMD] = CMD_MRD;
+                g_aui8_ftx[F_MRD_ADDR] = ui32_addr >> SHIFT_WORD;
+                g_aui8_ftx[F_MRD_ADDR + BYTE_1] = ui32_addr >> SHIFT_BYTE;
 /* its low byte, a dummy byte */
-            g_aui8_ftx[F_MRD_ADDR + BYTE_2] = ui32_addr;
-            g_aui8_ftx[F_MRD_DUMMY] = 0;
+                g_aui8_ftx[F_MRD_ADDR + BYTE_2] = ui32_addr;
+                g_aui8_ftx[F_MRD_DUMMY] = 0;
 /* zeros clock the data out */
-            memset(g_aui8_ftx + F_MRD_DATA, 0, i32_count);
-            frame(F_MRD_DATA + i32_count);
-/* into the cache */
-            memcpy(g_aui8_mrd_buf, g_aui8_frx + F_MRD_DATA, i32_count);
+                memset(g_aui8_ftx + F_MRD_DATA, 0, i32_count);
+                frame(F_MRD_DATA + i32_count);
+/* into the cache (the STAT frame uses the receive buffer) */
+                memcpy(g_aui8_mrd_buf, g_aui8_frx + F_MRD_DATA, i32_count);
+                i32_try++;
+                b_again = link_damaged() && (i32_try < LINK_TRIES);
+            }
             g_ui32_mrd_addr = ui32_addr;
             g_i32_mrd_n = i32_count;
         }
@@ -787,8 +870,8 @@ void hw_wr(uint8_t ui8_reg, uint32_t ui32_value)
     else
     {
         flush_all();
-/* the Spectrum runs again / stops: memory may change */
-        if (ui8_reg == R_SNAPCTL)
+/* the Spectrum runs again / stops: memory may change; another memory page: other bytes */
+        if ((ui8_reg == R_SNAPCTL) || (ui8_reg == R_MCTL))
         {
             g_i32_mrd_n = 0;
         }
@@ -1183,12 +1266,13 @@ static bool probe(void)
     ui32_id = link_rd(R_ID);
     b_found = false;
     if ((ui32_id != ID_ZX) && (ui32_id != ID_C64) && (ui32_id != ID_AT) && (ui32_id != ID_MN) && (ui32_id != ID_MN2) &&
-        (ui32_id != ID_MN3) && (ui32_id != ID_NES) && (ui32_id != ID_MD) && (ui32_id != ID_NX))
+        (ui32_id != ID_MN3) && (ui32_id != ID_NES) && (ui32_id != ID_MD) && (ui32_id != ID_NX) && (ui32_id != ID_DM) &&
+        (ui32_id != ID_Q2))
     {
 /* nearly an ID: say so, it is a wiring or timing problem */
         if (near_id(ui32_id, ID_ZX) || near_id(ui32_id, ID_C64) || near_id(ui32_id, ID_AT) || near_id(ui32_id, ID_MN) ||
             near_id(ui32_id, ID_MN2) || near_id(ui32_id, ID_MN3) || near_id(ui32_id, ID_NES) || near_id(ui32_id, ID_MD) ||
-            near_id(ui32_id, ID_NX))
+            near_id(ui32_id, ID_NX) || near_id(ui32_id, ID_DM) || near_id(ui32_id, ID_Q2))
         {
             Serial.printf("loader: core id %08lx read with bit errors (link timing?)\r\n", (unsigned long)ui32_id);
         }
@@ -1205,6 +1289,8 @@ static bool probe(void)
         g_i32_machine_nes = 0;
         g_i32_machine_md = 0;
         g_i32_machine_next = 0;
+        g_i32_machine_doom = 0;
+        g_i32_machine_quake = 0;
         g_i32_machine_menu = 0;
 /* the C64 */
         if (ui32_id == ID_C64)
@@ -1230,6 +1316,16 @@ static bool probe(void)
         if (ui32_id == ID_NX)
         {
             g_i32_machine_next = YES;
+        }
+/* Doom */
+        if (ui32_id == ID_DM)
+        {
+            g_i32_machine_doom = YES;
+        }
+/* Quake II */
+        if (ui32_id == ID_Q2)
+        {
+            g_i32_machine_quake = YES;
         }
 /* the machine menu, any version; only version 3 has the machine positions */
         g_i32_menu_positions = 0;
@@ -1286,6 +1382,16 @@ static const char *machine_name(void)
     else if (g_i32_machine_next != 0)
     {
         pc_name = "LNext";
+    }
+/* Doom */
+    else if (g_i32_machine_doom != 0)
+    {
+        pc_name = "LDoom";
+    }
+/* Quake II */
+    else if (g_i32_machine_quake != 0)
+    {
+        pc_name = "LQuake";
     }
     else
     {

@@ -111,6 +111,9 @@ localparam [3:0] SNAP_MWR = 4'd2;
 localparam integer C_PAL = 0;
 localparam integer C_EXPORT = 1;
 localparam integer C_SRAM = 2;
+/* Print Screen: the frame buffer writes the pictures (also outside its mode), then they are frozen */
+localparam integer C_GRAB = 3;
+localparam integer C_FREEZE = 4;
 /* where the page field is, and its width */
 localparam integer PAGE_LSB = 22;
 localparam integer PAGE_BITS = 5;
@@ -551,6 +554,8 @@ wire [15:0] fbw_data, fb_sd_q;
 wire [10:0] fb_addr;
 wire [11:0] fb_px;
 wire [8:0]  fb_lines;
+/* the newest complete picture's buffer (Print Screen) */
+wire [1:0]  fb_newest;
 
 /* the frame buffer */
 md_fb u_fb (
@@ -562,7 +567,8 @@ md_fb u_fb (
     .g           (m_g),
     .b           (m_b),
     .h40         (m_res[0]),
-    .on          (fb_mode),
+    .on          (fb_mode || l_mctl[C_GRAB]),
+    .freeze      (l_mctl[C_FREEZE]),
     .clk_sd      (clk_sd),
     .rst_sd_n    (rst_sd_n),
     .fbr_req     (fbr_req),
@@ -579,7 +585,8 @@ md_fb u_fb (
     .rd_addr     (fb_addr),
     .rd_q        (fb_px),
     .pic_lines   (fb_lines),
-    .pic_h40     (fb_h40)
+    .pic_h40     (fb_h40),
+    .newest_buf  (fb_newest)
 );
 
 md_mem u_mem (
@@ -656,7 +663,9 @@ always @(posedge clk or negedge rst_n)
             sram_dirty <= 1'b1;
         end
     end
-wire [31:0] l_mstat = {31'd0, sram_dirty};
+/* MSTAT: [0] the cartridge RAM was written; for Print Screen [2:1] the frame buffer's newest picture, */
+/* [11:3] its lines, [12] 320 pixels per line (else 256) */
+wire [31:0] l_mstat = {19'd0, fb_h40, fb_lines, fb_newest, sram_dirty};
 
 /* Audio: the machine's mix -> sigma-delta pin and Bluetooth I2S */
 reg [15:0] snd;

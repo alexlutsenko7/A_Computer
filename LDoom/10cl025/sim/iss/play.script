@@ -1,0 +1,62 @@
+# title: Enter opens the menu, New Game, episode, skill
+3000 keys 00000028
+3100 keys 0
+3600 keys 00000028
+3700 keys 0
+4200 keys 00000028
+4300 keys 0
+4800 keys 00000028
+4900 keys 0
+7000 shot g07
+7000 stats
+# walk forward with the pad, fire
+8000 pads 008
+10000 shot g10
+10000 pads 020
+10500 shot g105
+10500 stats
+11000 pads 0
+# Mode short: LDoom menu
+12000 pads 800
+12200 pads 0
+13000 shot m13
+# down to IDDQD, apply with B
+13500 pads 004
+13600 pads 0
+14000 pads 020
+14100 pads 0
+15000 shot m15
+# menu again: shows ON
+16000 pads 800
+16200 pads 0
+16500 pads 004
+16600 pads 0
+17000 shot m17
+17200 pads 080
+17400 pads 0
+# warp entry: down x7 (from IDDQD), right x2 (E1M3), B
+18000 pads 800
+18200 pads 0
+18500 pads 004
+18600 pads 0
+18700 pads 004
+18800 pads 0
+18900 pads 004
+19000 pads 0
+19100 pads 004
+19200 pads 0
+19300 pads 004
+19400 pads 0
+19500 pads 004
+19600 pads 0
+19700 pads 004
+19800 pads 0
+20000 pads 001
+20100 pads 0
+20300 pads 001
+20400 pads 0
+20800 shot m20
+21000 pads 020
+21100 pads 0
+25000 shot g25
+25000 stats
