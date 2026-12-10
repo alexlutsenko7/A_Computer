@@ -11,6 +11,8 @@ SECTIONS
     .text :
     {
         KEEP(*(.text.start))
+/* the hot functions where they collide least in the instruction cache (build/q2_hot.ld: build.sh, mk_hot.py) */
+        INCLUDE build/q2_hot.ld
         *(.text .text.*)
     } > ram
     .rodata : { *(.rodata .rodata.*) . = ALIGN(4); } > ram

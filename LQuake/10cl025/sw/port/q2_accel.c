@@ -7,12 +7,14 @@
 /* - spans (D_DrawSpans16): per surface its gradients, steps, clamps and places; per span one write (the */
 /*   unit computes the span's start values) */
 /* - surface blocks (R_DrawSurfaceBlock8_mip0..3): eleven parameters and go; the lightmap is a copy in a */
-/*   ring of RING buffers (the unit may still read the last ones: at most about 7 block commands fit in the */
-/*   FIFO); the colormap is a 32-byte aligned copy, loaded into the unit at a new level */
-/* - z spans (D_DrawZSpans): the step per surface; per span its start (as the software computes it) and its */
-/*   place in the z buffer */
+/*   ring of RING buffers; the colormap is a 32-byte aligned copy, loaded into the unit at a new level */
+/* - z spans (D_DrawZSpans): the step per surface (the z buffer's place and width when they change); per */
+/*   span one command: its start (as the software computes it), count, v and u (the unit finds the address) */
 /* - model spans (R_PolysetDrawSpans8_Opaque): thirteen parameters and go; the span packages are in a ring of */
 /*   RING arrays (r_polyse.c takes the next one per triangle); the infrared goggles' table is drawn here. */
+/* The rings: the units may still read the buffers of queued commands. The FIFO holds 256 commands, a block */
+/* command takes at least 12 of them, a model triangle part at least 14: at most 21 buffers wait in the FIFO, */
+/* one is being drawn, one is being filled by the CPU; RING (32) is more. */
 /* acc_sync waits for the units: the CPU draws itself after it (particles, sprites, alpha surfaces, the 2D */
 /* screen), so the model unit's z cache is emptied before its next command. */
 #include <stdint.h>
@@ -47,8 +49,8 @@
 #define ZSTEP_SCALE ((float)0x8000 * (float)0x10000)
 /* the steps over 8 pixels */
 #define SEG_PIXELS 8.0f
-/* the rings, the colormap's size, a lightmap's words, the SDRAM address bits */
-#define RING 8
+/* the rings (see above), the colormap's size, a lightmap's words, the SDRAM address bits */
+#define RING 32
 #define CMAP_BYTES 16384
 #define LIGHT_WORDS 1024
 #define ADDR_MASK 0x01FFFFFFu
@@ -105,9 +107,15 @@
 #define MIP1 1u
 #define MIP2 2u
 #define MIP3 3u
-/* the z span unit's */
+/* the z span unit's; a span by place: count, v, u in the high word */
 #define ZS_STEP 0u
 #define ZS_IZI 1u
+#define ZS_ZBASE 2u
+#define ZS_ZW 3u
+#define ZS_N_SHIFT 17
+#define ZS_V_SHIFT 9
+/* a span package array: a triangle is clipped to the 240-line view, so at most 240 packages and the end mark */
+#define PK_LINES 256
 /* the model unit's */
 #define PO_PK 0u
 #define PO_ASP 1u
@@ -142,7 +150,7 @@ typedef struct
 /* the colormap's copy, the lightmaps' ring, the span packages' ring */
 static unsigned char g_aui8_cmap[CMAP_BYTES] __attribute__((aligned(LINE_ALIGN)));
 static unsigned g_aaui_lights[RING][LIGHT_WORDS] __attribute__((aligned(LINE_ALIGN)));
-static lq_spanpackage_t g_aas_spans[RING][MAXHEIGHT + 1] __attribute__((aligned(LINE_ALIGN)));
+static lq_spanpackage_t g_aas_spans[RING][PK_LINES] __attribute__((aligned(LINE_ALIGN)));
 
 /* the lightmap the block unit reads (r_surf.c) */
 unsigned *lq_lights = g_aaui_lights[0];
@@ -155,6 +163,11 @@ static int g_i_regseq = -1;
 static uint32_t g_ui32_unit = U_NONE;
 /* the console variable lq_units */
 static cvar_t *g_ps_units = NULL;
+/* how often the units went idle (r_surf.c: cache entries drawn again in place before that are done) */
+unsigned lq_sync_count = 0u;
+/* the z buffer's place and width the z unit has (U_NONE: not sent yet) */
+static uint32_t g_ui32_zbase = U_NONE;
+static uint32_t g_ui32_zw = U_NONE;
 
 /* Quake II's (r_surf.c, r_polyse.c, r_light.c, r_image.c) */
 extern unsigned char *pbasesource;
@@ -229,6 +242,8 @@ void acc_sync(void)
     {
     }
     g_i32_ztouched = YES;
+/* r_surf.c: commands queued before this are done */
+    lq_sync_count++;
 }
 
 static void spans_unit(espan_t *ps_span);
@@ -411,29 +426,35 @@ void D_DrawZSpans(espan_t *ps_span)
 {
 /* local variables */
     float f_zi;
-    short *pi16_z;
+    uint32_t ui32_zbase;
 
 /* start values */
     f_zi = 0.0f;
-    pi16_z = NULL;
+    ui32_zbase = (uint32_t)d_pzbuffer & ADDR_MASK;
     if (unit_on(UB_Z) == NO)
     {
 /* the CPU draws them (unit_on waited: the model unit's z cache is emptied before its next command) */
         D_DrawZSpans_sw(ps_span);
         ps_span = NULL;
     }
-/* the step once */
+/* the step once; the z buffer's place and width when they changed */
     if (ps_span != NULL)
     {
+        if ((ui32_zbase != g_ui32_zbase) || ((uint32_t)d_zwidth != g_ui32_zw))
+        {
+            g_ui32_zbase = ui32_zbase;
+            g_ui32_zw = (uint32_t)d_zwidth;
+            param(U_Z, ZS_ZBASE, g_ui32_zbase);
+            param(U_Z, ZS_ZW, g_ui32_zw);
+        }
         param(U_Z, ZS_STEP, (uint32_t)(int32_t)(d_zistepu * ZSTEP_SCALE));
     }
-/* each span's start (as the software computes it) and its place in the z buffer */
+/* each span: its start (as the software computes it), count, v and u in one command */
     while (ps_span != NULL)
     {
         f_zi = d_ziorigin + ((float)ps_span->v * d_zistepv) + ((float)ps_span->u * d_zistepu);
-        pi16_z = d_pzbuffer + (d_zwidth * ps_span->v) + ps_span->u;
-        param(U_Z, ZS_IZI, (uint32_t)(int32_t)(f_zi * ZSTEP_SCALE));
-        cmd(K_ACT | U_Z | (uint32_t)ps_span->count, (uint32_t)pi16_z & ADDR_MASK);
+        cmd(K_GO | U_Z | ((uint32_t)ps_span->count << ZS_N_SHIFT) | ((uint32_t)ps_span->v << ZS_V_SHIFT) |
+            (uint32_t)ps_span->u, (uint32_t)(int32_t)(f_zi * ZSTEP_SCALE));
         ps_span = ps_span->pnext;
     }
 }

@@ -107,6 +107,7 @@ if [ -f $OUT/machines/L64_ep4ce15.LMC ] && [ -f $OUT/LUPDATE.BIN ]; then
     rm -rf $W/machine && mkdir -p $W/machine/tree/MACHINES
     cp $OUT/machines/*_ep4ce15.LMC $W/machine/tree/MACHINES/
     cp $OUT/LUPDATE.BIN $W/machine/tree/
+    echo "master reset" > $W/machine/tree/LRESET.TXT
     python3 -I - $OUT/machines/LTari130_ep4ce15.LMC $W/machine/tree/MACHINES <<'PY'
 import struct, sys, zlib
 d = bytearray(open(sys.argv[1], 'rb').read())

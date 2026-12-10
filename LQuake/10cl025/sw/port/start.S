@@ -5,8 +5,9 @@
 /* at 0, so the frame is the register file by number); trap_handler(frame, mcause, mepc, */
 /* mtval) returns the address to go on at (lq_trap.c); the registers come back from the */
 /* frame, so the handler can change them (emulated loads). */
-/* the stack's top (lquake_hw.h STACK_TOP) */
-#define STACK_TOP 0x00A40000
+/* the stack's top (lquake_hw.h STACK_TOP): 7520 bytes below 0xA40000, so the stack's busiest lines fall on data */
+/* cache sets the other busy data uses least (the cache is 8 KB, direct-mapped; measured in the simulator) */
+#define STACK_TOP 0x00A3E2A0
 /* the frame: 32 words */
 #define FRAME 128
 /* mstatus: interrupts on */

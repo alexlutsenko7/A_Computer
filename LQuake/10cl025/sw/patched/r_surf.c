@@ -58,6 +58,12 @@ extern	unsigned		blocklights[1024];	// allow some very large lightmaps
 extern unsigned *lq_lights;
 void acc_lightmap (int smax, int tmax);
 void acc_sync (void);
+// LQuake: acc_sync counts how often the units went idle (q2_accel.c)
+extern unsigned lq_sync_count;
+// LQuake: the cache entries drawn again in place (a dynamic light, a light style) since the units were last
+// idle: their block commands may still be queued; D_SCAlloc must not write a header into them meanwhile
+static byte		*lq_rr_lo, *lq_rr_hi;
+static unsigned	lq_rr_sync = ~0u;
 #endif
 
 float           surfscale;
@@ -434,6 +440,9 @@ void D_FlushCaches (void)
 	
 	if (!sc_base)
 		return;
+#ifdef L_HW
+	acc_sync ();	// LQuake: no unit still writes into the cache that is handed out anew
+#endif
 
 	for (c = sc_base ; c ; c = c->next)
 	{
@@ -504,6 +513,15 @@ surfcache_t     *D_SCAlloc (int width, int size)
 // create a fragment out of any leftovers
 	if (new->size - size > 256)
 	{
+#ifdef L_HW
+		// LQuake: the fragment's header lands in old cache data: if that was drawn again in place and its block
+		// commands may still be queued, they would write over the header; the units finish first
+		if ((lq_rr_sync == lq_sync_count) && ((byte *)new + size < lq_rr_hi) &&
+			((byte *)new + size + sizeof(surfcache_t) > lq_rr_lo))
+		{
+			acc_sync ();
+		}
+#endif
 		sc_rover = (surfcache_t *)( (byte *)new + size);
 		sc_rover->size = new->size - size;
 		sc_rover->next = new->next;
@@ -634,6 +652,28 @@ surfcache_t *D_CacheSurface (msurface_t *surface, int miplevel)
 		cache->owner = &surface->cachespots[miplevel];
 		cache->mipscale = surfscale;
 	}
+#ifdef L_HW
+	else
+	{
+		// LQuake: drawn again in place: its data range joins the ones with commands perhaps still queued
+		byte	*lo = (byte *)cache->data;
+		byte	*hi = lo + r_drawsurf.surfwidth * r_drawsurf.surfheight;
+
+		if (lq_rr_sync != lq_sync_count)
+		{
+			lq_rr_sync = lq_sync_count;
+			lq_rr_lo = lo;
+			lq_rr_hi = hi;
+		}
+		else
+		{
+			if (lo < lq_rr_lo)
+				lq_rr_lo = lo;
+			if (hi > lq_rr_hi)
+				lq_rr_hi = hi;
+		}
+	}
+#endif
 	
 	if (surface->dlightframe == r_framecount)
 		cache->dlight = 1;

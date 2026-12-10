@@ -2251,3 +2251,62 @@ press-length exception besides Mode, the user's decision).
   Machine file remade (LQuake only), staged in `tmp/lquake_sd_card` and `Games/ESP_32/Machines`. Manuals (10 languages):
   LQuake table (Y, Mode) and a paragraph on the menu; Word + PDFs rebuilt. Not on hardware.
 
+
+## 2026-12-09 (night): LQuake sound fixed; the flash had the 12-08 LQuake; master reset LRESET.TXT
+
+User: Mode short did not open the cheat menu, no loading bar, no sound in LQuake; board on JTAG + COM12.
+- Cheat menu / bar: the board's flash still held the 2026-12-08 LQuake (the program in the SDRAM byte-identical with that day's
+  machine file); the card had today's file but it was not installed with F12. Flash programmed over JTAG with a one-off image
+  menu + LSpectrum, LDoom, LQuake (a copy of mk_flash.py: `output_files/L_oneoff.jic`, machine files in `oneoff_machines/`;
+  the first `ipv` failed its verification, the second passed). ESP32/v2 firmware uploaded over COM12.
+- Sound: every 8-bit sound was silent (Quake II loads all sounds as 8 bits, `s_loadas8bit 1`). id's C version of
+  `S_PaintChannelFrom8` picks the volume row with `leftvol >> 11` (always row 0 = zeros; id's x86 code uses `and 0F8h` = >> 3).
+  `sw/patched/snd_mix.c` (copy of QUAKE2/client/snd_mix.c, `>> 3`), build.sh uses it. Found on the board (`quake mem`: sound on,
+  the tick feeds ~11,000 samples/s, the ring all zeros) and in the ISS (out_game/sound.wav had been all zeros: the earlier checks
+  counted samples, never looked at them; `s_testsound 1` passes, `s_loadas8bit 0` sounds). ISS game script now: sound in the level
+  (75-100 % non-zero samples, some clipping in loud moments as in Quake II). Machine file remade (LQuake only), staged in
+  tmp/lquake_sd_card and Games/ESP_32; flash programmed again with it. The user's card still has the earlier LQuake file.
+- Master reset (user: a card file, machine positions only): `LRESET.TXT` in the card's root, seen by the machine menu's 2 s card
+  check (ESP32/v2 `menu_reset`, update.cpp `mch_reset_find` / `mch_erase_all`): the three positions' info sectors erased (the
+  menu then shows "No machines installed"; bitstreams and ROM data stay until an install overwrites them), names reloaded,
+  the file deleted; ESP32 settings kept. Host test `machine_test.cpp` test 8 (only the info sectors change, file deleted): HOST TEST
+  PASSED. Firmware 1,823,120 bytes, uploaded, staged as LESP32.BIN. Not tried on the board yet; not in the manuals.
+
+## 2026-12-09 (late): LQuake speed-up (simulator 11.3 -> 13.4 fps); a surface cache race found and fixed
+
+User: "try to do all of them 1-5 at once then I will compare" (1 today's slowdown, 2 code placement for the instruction
+cache, 3 z spans like the colour spans, 4 model triangle setup, 5 model transforms). Baseline kept:
+`tmp/lquake_baseline_2026-12-09/` (machine file, programs, .sof) and as `LQuakeOld_10cl025.LMC` (menu line "Quake II,
+before", made by a copy of mk_flash.py from those files) in Games/ESP_32/Machines and tmp/lquake_sd_card/MACHINES.
+- Profile first: the earlier "half the time in SWimp_EndFrame" was the idle console after the demo (the run was 200 s,
+  the demo 56 s); in the demo the CPU waited for the units only ~5 %: the CPU is the limit.
+- 2 (software): `sw/mk_hot.py` colours the 8 KB direct-mapped instruction cache: heat (cycles) and affinity (functions
+  together in a window of 16 samples of the simulator's `ISS_PCTRACE`) -> `sw/port/q2_hot.prof`; `build.sh` builds with
+  -ffunction-sections, places each program's hot functions (`mk_hot.py place`, gaps filled with cold functions) and
+  checks the linked addresses. Layout matters a lot: -ffunction-sections alone 9.9 fps, sorted by heat 10.1; coloured:
+  instruction misses 26 -> 7 million, 12.2 fps. The stack top 7,520 bytes lower (`STACK_TOP` 0xA3E2A0) moves its busy
+  lines off the other data's cache sets: 12.4.
+- 5 + the software half of 4: `sw/patched/r_alias.c` (transform with its constants in locals, projection inline, the
+  shell test out of the loop; unclipped triangles that R_DrawTriangle would reject skipped before the s/t copy) and
+  `r_polyse.c` (left-edge walk in locals; ceilf / floorf instead of the double ceil / floor): checked bit for bit with
+  `LQ_CHECK_ALIAS` (786,445 vertices) and `LQ_CHECK_POLY` (2.1 million edge lines), 0 differences: 13.0 fps.
+- 1: the timedemo was 11.6 (12-08) and 11.3 today; lq_mem.c helps (without it 11.0); not found further (no 12-08
+  sources), absorbed by the rest.
+- 3 + FIFO (FPGA): `lq_zspan.v` "span by place" (one command: count, v, u, izi; the unit computes the address from
+  P_ZBASE / P_ZW), `lq_accel.v` command FIFO 64 -> 256 (CQ_BITS 8: the same two block RAMs); `q2_accel.c`: rings 8 -> 32,
+  package arrays 256 lines (a triangle is clipped to the 240-line view). The deferred simulator (`ISS_DEFER`, new
+  `ISS_QDEPTH`) then crashed (misaligned store in D_SCAlloc): `ISS_WATCH` showed a queued block command of a cache entry
+  drawn again in place (dynamic light, entry ahead of the rover) writing over the fragment header D_SCAlloc had just
+  made there. Fix in `r_surf.c`: the re-drawn entries' range since the units were last idle (`lq_sync_count` in
+  acc_sync) is kept; D_SCAlloc waits before writing a header into it; D_FlushCaches waits too. (The 64-deep FIFO could
+  hit the same, rarely.) Then 13.4 fps, deferred and not; the game script plays with sound.
+- 4 in the FPGA not done: about 900 new registers + adders + a multiply sequencer = 1,600-2,000 of the ~2,490 LEs left,
+  timing at 132 / 66 MHz too tight; the software half above instead.
+- Tests: z unit vs new vectors 76,800 / 76,800; tb_accel 273,483 / 273,485 (2 span pixels: the span unit's 1/z, the same
+  with the 64-deep FIFO and the span unit alone); run_machine.sh +define+RUN_MS=20 PASS. Quartus: seed 3 failed
+  (-0.382 ns in md_sdram's address path), seed 1 clean (22,134 LEs, worst setup +0.102 ns, hold +0.093 ns); SEED 1 in
+  the .qsf.
+- Machine file remade (LQuake only changed); one-off `AMenu/10cl025/output_files/L_oneoff.jic` (menu + LSpectrum, LDoom,
+  new LQuake) made, NOT programmed: the board was disconnected (no JTAG, no COM12). Not on hardware yet.
+- On hardware (user, 2026-12-09): the new LQuake works and runs better than the old one.
+- Master reset (LRESET.TXT) tried on hardware: works (user, 2026-12-09). The comparison file LQuakeOld_10cl025.LMC deleted (user).

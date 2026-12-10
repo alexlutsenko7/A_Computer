@@ -129,6 +129,8 @@ struct find_upd
 {
     DIRENT s_entry;
     int32_t i32_hit;
+/* the 8.3 name searched for, as stored */
+    const char *pc_name11;
 };
 
 /* AMenu MACHINE_ADDR: the bitstreams of the three positions; each one's ROM area is 1 MB above */
@@ -195,7 +197,7 @@ static uint32_t crc32(uint32_t ui32_crc, const uint8_t *pui8_data, uint32_t ui32
     return ui32_crc;
 }
 
-/* directory callback: stop at the file LUPDATE.BIN */
+/* directory callback: stop at the file searched for (LUPDATE.BIN, LRESET.TXT) */
 static int32_t find_cb(const DIRENT *ps_entry, void *p_ctx)
 {
 /* local variables */
@@ -206,7 +208,7 @@ static int32_t find_cb(const DIRENT *ps_entry, void *p_ctx)
     ps_find = (struct find_upd *)p_ctx;
     i32_stop = SCAN_GO_ON;
 /* a file, not a folder, with the stored name */
-    if (((ps_entry->ui8_attr & ATTR_DIR) == 0) && (u_memcmp(ps_entry->ac_sname, UPD_NAME11, FAT_NAME11_LEN) == 0))
+    if (((ps_entry->ui8_attr & ATTR_DIR) == 0) && (u_memcmp(ps_entry->ac_sname, ps_find->pc_name11, FAT_NAME11_LEN) == 0))
     {
         ps_find->s_entry = *ps_entry;
         ps_find->i32_hit = UPD_FOUND;
@@ -216,8 +218,8 @@ static int32_t find_cb(const DIRENT *ps_entry, void *p_ctx)
     return i32_stop;
 }
 
-/* LUPDATE.BIN in the root folder: UPD_FOUND (entry filled), 0 = none, below 0 = card error */
-int32_t upd_find(DIRENT *ps_entry)
+/* a file in the root folder: UPD_FOUND (entry filled), 0 = none, below 0 = card error */
+static int32_t root_find(DIRENT *ps_entry, const char *pc_name11)
 {
 /* local variables */
     struct find_upd s_find;
@@ -225,6 +227,7 @@ int32_t upd_find(DIRENT *ps_entry)
 
 /* start values */
     s_find.i32_hit = 0;
+    s_find.pc_name11 = pc_name11;
     i32_result = 0;
 /* scan the root folder */
     if (fat_list(0, find_cb, &s_find) != FAT_OK)
@@ -242,6 +245,21 @@ int32_t upd_find(DIRENT *ps_entry)
         i32_result = s_find.i32_hit;
     }
     return i32_result;
+}
+
+/* LUPDATE.BIN in the root folder: UPD_FOUND (entry filled), 0 = none, below 0 = card error */
+int32_t upd_find(DIRENT *ps_entry)
+{
+    return root_find(ps_entry, UPD_NAME11);
+}
+
+/* LRESET.TXT in the root folder (the master reset): UPD_FOUND, 0 = none, below 0 = card error */
+int32_t mch_reset_find(void)
+{
+/* local variables */
+    DIRENT s_entry;
+
+    return root_find(&s_entry, MCH_RESET_NAME11);
 }
 
 /* the update's label, empty before a file was read */
@@ -1163,6 +1181,30 @@ int32_t mch_install(const DIRENT *ps_entry, int32_t i32_pos,
         pf_progress(ui32_total, ui32_total);
     }
 /* the flash pins go back to the FPGA in every case */
+    fl_release();
+    return i32_result;
+}
+
+/* the master reset: every position's info sector erased (the menu then knows no machine and starts */
+/* none; F12 installs them again). UPD_OK or UPD_EFLASH */
+int32_t mch_erase_all(void)
+{
+/* local variables */
+    int32_t i32_pos;
+    int32_t i32_result;
+
+/* start values */
+    i32_pos = 0;
+    i32_result = UPD_OK;
+/* position by position, also after a failed one */
+    for (i32_pos = 0; i32_pos < MCH_POSITIONS; i32_pos++)
+    {
+        if (erase_sector(mch_rom_area(i32_pos)) != UPD_OK)
+        {
+            i32_result = UPD_EFLASH;
+        }
+    }
+/* the flash pins go back to the FPGA */
     fl_release();
     return i32_result;
 }

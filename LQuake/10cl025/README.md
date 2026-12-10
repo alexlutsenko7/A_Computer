@@ -8,22 +8,29 @@ CPU and four drawing units in the FPGA. Started 2026-12-07; **runs on hardware s
 - Picture: Quake II's 320 x 240, shown doubled as 640 x 480 @ 60 Hz (LDoom's `dm_video.v` with its geometry parameters).
 - Sound: Quake II's own mixer, 11025 Hz mono, into the sound FIFO from the 140 Hz tick interrupt; Bluetooth as every machine.
 - Files: the ESP32 reads and writes the game's files in the card's folder `QUAKE2` (`ESP32/v2/src/quake.cpp`).
-- Build 2026-12-07: **21,971 LEs (89 %), 65 of 66 M9K**; timing clean in all corners
-  (setup: 132 MHz +0.090 ns, 66 MHz +1.138 ns, SDRAM pins +0.806 ns; hold +0.089 ns fast corner).
-- Speed (instruction set simulator, timedemo `q2demo1.dm2`, 66 MHz): **12.0 fps** (software only: 6.5 fps; with
-  units that took no time at all: 12.7 fps, so the CPU's own work is the limit now).
+- Build 2026-12-09: **22,134 LEs (90 %), 65 of 66 M9K**, fitter seed 1; timing clean in all corners
+  (worst setup +0.102 ns at 132 MHz, slow 100 °C; worst hold +0.093 ns, fast corner).
+- Speed (instruction set simulator, timedemo `q2demo1.dm2`, 66 MHz): **13.4 fps** (2026-12-09; 11.3 before the
+  speed-up of that day; software only: 6.5 fps). The CPU's own work is the limit.
+- Speed-up 2026-12-09 (each step measured in the simulator): the hot functions placed in the program so they collide
+  least in the 8 KB direct-mapped instruction cache (`sw/mk_hot.py`: instruction misses 26 -> 7 million, 11.3 -> 12.2
+  fps); the stack top 7,520 bytes lower (`STACK_TOP` 0xA3E2A0: its busy lines off the other data's cache sets, 12.4);
+  the model vertex transform and the left-edge walk with their values in locals, back faces skipped before the s/t
+  copy, `ceilf` / `floorf` (`sw/patched/r_alias.c`, `r_polyse.c`; checked bit for bit against id's code with
+  `LQ_CHECK_ALIAS` / `LQ_CHECK_POLY` builds, 13.0); the command FIFO 256 deep and a z span as one command with the
+  address computed by the unit (13.4).
 
 ## The drawing units (`rtl/lq_accel.v`)
 
 Quake II's software renderer spends its time in four loops; each is a unit that the CPU feeds with 64-bit commands
-(registers ACC_LO / ACC_HI, `sw/common/lquake_hw.h`) through one 64-entry FIFO:
+(registers ACC_LO / ACC_HI, `sw/common/lquake_hw.h`) through one 256-entry FIFO (the two block RAMs' full depth):
 
 | Unit | Replaces | What it does | Size alone |
 |---|---|---|---|
 | `lq_span.v` | `D_DrawSpans16` | world spans: each span's start from the surface's gradients, perspective (1/z: 512-entry table + one Newton step, one shared multiplier, a 2-stage float adder) every 8 pixels, texels through an 8 KB cache | about 4,500 LEs |
 | `lq_blocks.v` | `R_DrawSurfaceBlock8_mip0..3` | the surface cache: texture x lightmap through the colormap (held whole, 16 KB) | 1,515 LEs, 102 MHz |
 | `lq_poly.v` | `R_PolysetDrawSpans8_Opaque` | model spans: span packages read ahead, z test, skin, colormap | (in the machine) |
-| `lq_zspan.v` | `D_DrawZSpans` | the z buffer's spans | (in the machine) |
+| `lq_zspan.v` | `D_DrawZSpans` | the z buffer's spans; a span by place (count, v, u, start z in one command: the unit computes the address from the z buffer's place and width) | (in the machine) |
 
 Shared memories (`lq_cache.v`: direct-mapped, 32-byte lines, flush by epoch): the 8 KB cache (span texels / model
 skins), the 4 KB cache (block texels / the z buffer for models), the 16 KB colormap (loaded by the block unit, read by
@@ -33,7 +40,10 @@ empty. The infrared goggles' models are drawn by the CPU.
 
 Registers: ACC_LO / ACC_HI (0xD0 / 0xD4) a whole command; the parameter window (0x80 .. 0xCC: parameter n of the unit
 the last ACC_HI addressed, one write); ACC_SPAN (0xD8) a span in one write. The CPU side (`sw/port/q2_accel.c`):
-per surface its gradients and constants, per span one write; lightmaps and span packages go through rings of 8 buffers (the units may still read the last ones);
+per surface its gradients and constants, per span one write (a z span: one command); lightmaps and span packages go through rings of 32 buffers
+(the units may still read the buffers of queued commands: a block command takes at least 12 FIFO places, a model triangle part at least 14, so at
+most 21 buffers wait in the FIFO); a cache entry drawn again in place (a dynamic light) may still have block commands queued, so the surface
+cache allocator waits for the units before it writes a header into such an entry (`sw/patched/r_surf.c`);
 the CPU waits for the units before it draws itself (particles, alpha surfaces, sprites, beams, the 2D screen) and
 flushes the model unit's z cache after that; the z buffer is reached uncached.
 The units run behind the FIFO, often many commands after the CPU sent them: the CPU never changes memory a queued
@@ -46,7 +56,7 @@ second part starts with.
 | Address | What |
 |---|---|
 | 0x000000 | the program (0.81 MB code + data, copied from the flash by the boot ROM), then its bss (8.9 MB, Quake II's static arrays) |
-| up to 0xA40000 | the stack (below STACK_TOP) |
+| up to 0xA3E2A0 | the stack (below STACK_TOP; 7,520 bytes below 0xA40000 for the data cache) |
 | 0xA40000 | the start-up text screen (320 x 240) |
 | 0xA60000 / 0xA61000 | the ESP32 mailbox / file buffer (636 KB) |
 | 0xB00000, 0xB20000, 0xB40000 | the three frames (written uncached) |
@@ -59,10 +69,11 @@ second part starts with.
 |---|---|
 | `LQuake.qpf/qsf/sdc` | Quartus project (from LDoom's: same pins) |
 | `rtl/` | `LQuake.v` top, `lq_soc.v`, `lq_bus.v`, `lq_accel.v` + the units, `lq_audio.v`, `lq_pll.v`, `lq_boot.hex` |
-| `sw/build.sh` | the boot ROM (`rtl/lq_boot.hex`), the game (`../lquake_rom.hex`, `build/lquake.bin`), the timedemo (`build/lquake_td.bin`) |
+| `sw/build.sh` | the boot ROM (`rtl/lq_boot.hex`), the game (`../lquake_rom.hex`, `build/lquake.bin`), the timedemo (`build/lquake_td.bin`); each program's hot functions placed by `mk_hot.py place` before it is linked, the addresses checked after |
+| `sw/mk_hot.py`, `sw/port/q2_hot.prof` | the instruction cache colouring: `profile` (from a simulator run with `ISS_PROF_FROM` and `ISS_PCTRACE`) makes `q2_hot.prof` (heat and affinity of the hot functions), `place` the linker lines, `check` compares |
 | `sw/common/lquake_hw.h` | memory map, registers, mailbox, the flash image (machine byte 0x99, tag A5 5A 99 66) |
 | `sw/port/` | the port: system, files (mailbox), video, input, sound, the units, the loading bar (`lq_load.c`, `lq_sv.c`), word-wide `memcpy` / `memset` (`lq_mem.c`); LDoom's trap / console / time |
-| `sw/patched/` | copies of six Quake II files with LQuake's changes (`#ifdef L_HW`, the old evaluation's `L_ACCEL`) |
+| `sw/patched/` | copies of eight Quake II files with LQuake's changes (`#ifdef L_HW`, the old evaluation's `L_ACCEL`; `snd_mix.c`: id's C mixer read the volume row with `>> 11`, always row 0 = silence, now `>> 3` as id's x86 code) |
 | `sim/iss/` | instruction set simulator (`iss_q2.c`, `run.sh speed CARD` / `run.sh game CARD SCRIPT`) |
 | `sim/rtl/` | unit testbenches + `tb_accel.sv` (all units, bus, SDRAM model); `run_sim.sh` |
 
@@ -138,9 +149,17 @@ the console; allowed in single player). The game is paused meanwhile (cvar `paus
 - The game in the ISS with the real interface (`sim/iss/run.sh game CARD game.script` / `save.script`): start, menus,
   a new game, walking, firing, sound, saving (console and menu; level files copied by listing the folder) and loading
   back to the saved place.
-- The units behind a queue (`ISS_DEFER=1` for `iss_q2.exe`: the commands wait in a 64-entry queue as in `lq_accel`,
-  done when it is full or the CPU reads ACC_HI, so the CPU runs ahead of the units as on the FPGA; without it each
-  command is done at once): the timedemo plays all 633 frames (11.6 fps).
+- The units behind a queue (`ISS_DEFER=1` for `iss_q2.exe`: the commands wait in a queue of the FIFO's depth as in
+  `lq_accel` (`ISS_QDEPTH`, default 256), done when it is full or the CPU reads ACC_HI, so the CPU runs ahead of the
+  units as on the FPGA; without it each command is done at once): the timedemo plays all 633 frames (13.4 fps), the
+  game script plays with sound. The 256-deep queue first broke this way (a queued block command of a cache entry drawn
+  again in place wrote over a new cache header): `ISS_WATCH=address` prints every change of a word by a unit command
+  or a CPU store. Other simulator aids: `ISS_SHOTFLIPS` (frames by number), `imiss.bin` / `dmiss.bin` (cache misses per
+  address), `ISS_PCTRACE` (for `mk_hot.py`).
+- 2026-12-09: z unit vectors of the new command 76,800 of 76,800 z values right; `tb_accel` (all units, 256-deep FIFO,
+  bus, SDRAM model) 273,483 of 273,485 bytes right: the 2 are two span pixels where the span unit's own 1/z lands one
+  texel away from the C reference (the same in the span unit alone and with the 64-deep FIFO); whole-computer
+  self-test (`run_machine.sh +define+RUN_MS=20`): PASS.
 - ESP32 side: `ESP32_test/v2/test/run_host_test.sh` (LQuake: read at offsets, 300 reads anywhere in a pak of 6,144
   clusters, write, delete, list, long names).
 - Loading (2026-12-09): `ISS_MBOXLOG=FILE` makes `iss_q2.exe` log every read request (time, file, offset, asked, got;
@@ -158,5 +177,6 @@ the console; allowed in single player). The game is paused meanwhile (cvar `paus
 - The model unit draws whatever span length a package gives; a negative one (never made by the game's own code) would
   run through the whole memory. A guard in `lq_poly.v` (no pixels for lcount <= 0) would need a new FPGA build.
 - The instruction set simulator's LQuake additions (`sim/iss/iss_q2.c`, a PC tool) are not in the coding standard's form.
-- 12.0 fps against 12.5 aimed for (15 out of reach on this FPGA): the CPU (66 MHz, the renderer's edge and model code)
-  is the limit; a faster CPU clock needs the SDRAM side faster too (the bus runs at twice the CPU's clock).
+- 13.4 fps in the simulator (15 out of reach on this FPGA): the CPU (66 MHz, the renderer's edge and model code) is the
+  limit; a faster CPU clock needs the SDRAM side faster too (the bus runs at twice the CPU's clock). Not done: the model
+  triangle setup in the FPGA (about 1,600-2,000 LEs of the 2,490 left), the data cache colouring beyond the stack.

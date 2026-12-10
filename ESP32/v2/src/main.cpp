@@ -3824,6 +3824,31 @@ static void menu_update(const DIRENT *ps_entry)
     wait_ms(UPD_DONE_MS);
 }
 
+/* LRESET.TXT in the root folder: the master reset. Every machine position is emptied (the menu alone */
+/* stays), the file is deleted so it happens once; the menu reads the (now empty) names again */
+static void menu_reset(void)
+{
+/* local variables */
+    int32_t i32_result;
+
+    upd_screen(" L master reset", "LRESET.TXT found:", "erasing the machines ...", "Do not switch off.");
+    i32_result = mch_erase_all();
+/* the menu shows no machine from now on */
+    RELOAD = YES;
+    if (i32_result != UPD_OK)
+    {
+        upd_screen(" L master reset", "Flash erase error.", "LRESET.TXT is kept: switch", "off and on to try again.");
+        upd_halt();
+    }
+/* done: the file goes, else it would erase again */
+    if (fat_delete(0, MCH_RESET_NAME11) != FAT_OK)
+    {
+        upd_screen(" L master reset", "Machines erased. Delete", "LRESET.TXT from the card.", "");
+        upd_halt();
+    }
+    upd_screen(" L master reset", "All machines erased.", "F12: install one from the SD", "card's folder MACHINES.");
+}
+
 /* LESP32.BIN: the ESP32's own firmware; on success the ESP32 restarts (the menu is found again) */
 static void menu_espupd(const DIRENT *ps_entry)
 {
@@ -4249,6 +4274,15 @@ static void menu_main(void)
                                 menu_espupd(&s_entry);
                             }
                         }
+                    }
+                }
+/* then the master reset (LRESET.TXT): the machines erased, its text stays on the screen */
+                if (sd_ready() != 0)
+                {
+                    if (mch_reset_find() > 0)
+                    {
+                        menu_reset();
+                        i32_shown = YES;
                     }
                 }
 /* then the flash update */

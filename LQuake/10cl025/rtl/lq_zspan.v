@@ -2,10 +2,13 @@
 /* */
 /* Commands (through a FIFO, in the CPU's order): */
 /* parameter writes  {2'b01, index, value}: P_STEP = izistep (16.16 per pixel), P_IZI = the next span's izi */
-/* spans             {2'b10, count (bits 41:32), byte address of the first z (bits 24:0)} */
-/* The CPU computes izi = (int)(zi * 0x8000 * 0x10000) at the span's start and its address in the z buffer, as */
-/* the software does; the unit writes z = izi >> 16 for each pixel and steps izi. Two z values make a word */
-/* (byte enables for a half word at either end), one z per clock. */
+/*                   P_ZBASE = the z buffer's byte address, P_ZW = its width in z values */
+/* spans             {2'b10, count (bits 41:32), byte address of the first z (bits 24:0)}, izi from P_IZI */
+/* spans by place    {2'b11, count (bits 58:49), v (bits 48:41), u (bits 40:32), izi (bits 31:0)}: one command */
+/*                   per span; the unit computes the address P_ZBASE + 2 * (v * P_ZW + u) (one clock more) */
+/* The CPU computes izi = (int)(zi * 0x8000 * 0x10000) at the span's start, as the software does; the unit */
+/* writes z = izi >> 16 for each pixel and steps izi. Two z values make a word (byte enables for a half word */
+/* at either end), one z per clock. */
 `default_nettype none
 
 module lq_zspan #(
@@ -30,9 +33,12 @@ module lq_zspan #(
 /* command kinds */
 localparam [1:0] K_PARAM = 2'b01;
 localparam [1:0] K_SPAN = 2'b10;
+localparam [1:0] K_PLACE = 2'b11;
 /* parameters */
 localparam [3:0] P_STEP = 4'd0;
 localparam [3:0] P_IZI = 4'd1;
+localparam [3:0] P_ZBASE = 4'd2;
+localparam [3:0] P_ZW = 4'd3;
 
 /* ---- the command FIFO ---- */
 reg  [63:0] cq [0:(1<<CQ_BITS)-1];
@@ -55,6 +61,12 @@ reg  signed [31:0] step, izi;
 reg  [24:1] za;
 reg  [9:0]  zn;
 reg         run;
+/* the z buffer's place and width; a span by place: its v and u, the address being computed */
+reg  [24:1] zbase;
+reg  [9:0]  zw;
+reg  [7:0]  pv;
+reg  [8:0]  pu;
+reg         calc;
 /* the low half word waiting for its high half */
 reg         lo_v;
 reg  [15:0] lo_d;
@@ -66,6 +78,7 @@ always @(posedge clk or negedge rst_n)
         cq_wp <= {(CQ_BITS+1){1'b0}};
         cq_rp <= {(CQ_BITS+1){1'b0}};
         run   <= 1'b0;
+        calc  <= 1'b0;
         lo_v  <= 1'b0;
         w_req <= 1'b0;
         step  <= 32'sd0;
@@ -82,10 +95,33 @@ always @(posedge clk or negedge rst_n)
         begin
             w_req <= 1'b0;
         end
-        if (!run && !cq_empty)
+        if (calc)
+        begin
+/* a span by place: its address (the multiplier's product registered here), then its z values */
+            calc <= 1'b0;
+            za   <= zbase + ({16'd0, pv} * {14'd0, zw}) + {15'd0, pu};
+            run  <= 1'b1;
+        end
+        else if (!run && !cq_empty)
         begin
 /* the next command */
             cq_rp <= cq_rp + 1'b1;
+            if ((cq_head[63:62] == K_PARAM) && (cq_head[35:32] == P_ZBASE))
+            begin
+                zbase <= cq_head[24:1];
+            end
+            if ((cq_head[63:62] == K_PARAM) && (cq_head[35:32] == P_ZW))
+            begin
+                zw <= cq_head[9:0];
+            end
+            if ((cq_head[63:62] == K_PLACE) && (cq_head[58:49] != 10'd0))
+            begin
+                izi  <= cq_head[31:0];
+                pv   <= cq_head[48:41];
+                pu   <= cq_head[40:32];
+                zn   <= cq_head[58:49];
+                calc <= 1'b1;
+            end
             if ((cq_head[63:62] == K_PARAM) && (cq_head[35:32] == P_STEP))
             begin
                 step <= cq_head[31:0];
@@ -135,7 +171,7 @@ always @(posedge clk or negedge rst_n)
     end
 
 /* idle: nothing queued, written or waiting */
-assign busy = !cq_empty || run || w_req;
+assign busy = !cq_empty || run || calc || w_req;
 
 endmodule
 

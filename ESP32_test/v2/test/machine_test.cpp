@@ -583,6 +583,52 @@ static void test_menu_update(void)
     }
 }
 
+/* 8: LRESET.TXT, the master reset: every position empty, the bitstreams and the menu not touched */
+static void test_reset(void)
+{
+/* local variables */
+    uint32_t ui32_addr;
+    uint32_t ui32_diff;
+    int32_t i32_found;
+    int32_t i32_result;
+    int32_t i32_pos;
+
+/* start values: the flash as L.jic, the file on the card */
+    ui32_addr = 0;
+    ui32_diff = 0;
+    menu_only();
+    memcpy(g_aui8_fm_flash, g_aui8_jic, FM_FLASH_SIZE);
+    i32_found = mch_reset_find();
+    i32_result = mch_erase_all();
+/* sectors that changed outside the three info sectors */
+    for (ui32_addr = 0; ui32_addr < FM_FLASH_SIZE; ui32_addr++)
+    {
+        if (g_aui8_fm_flash[ui32_addr] != g_aui8_jic[ui32_addr])
+        {
+            ui32_diff++;
+            for (i32_pos = 0; i32_pos < MCH_POSITIONS; i32_pos++)
+            {
+                if ((ui32_addr >= POS_ROM(i32_pos)) && (ui32_addr < (POS_ROM(i32_pos) + FILE_INFO)))
+                {
+/* an info sector's byte: allowed */
+                    ui32_diff--;
+                }
+            }
+        }
+    }
+    printf("8. LRESET.TXT: found=%d r=%d, machines present=%d, bytes changed elsewhere=%u\n", (int)i32_found,
+           (int)i32_result, (int)upd_machines_present(), (unsigned)ui32_diff);
+    if ((i32_found != UPD_FOUND) || (i32_result != UPD_OK) || (upd_machines_present() != 0) || (ui32_diff != 0))
+    {
+        error("ERROR 8");
+    }
+/* the file goes as the menu deletes it */
+    if ((fat_delete(0, MCH_RESET_NAME11) != FAT_OK) || (mch_reset_find() != 0))
+    {
+        error("ERROR 8: LRESET.TXT not deleted");
+    }
+}
+
 /* the test program */
 int main(int argc, char **argv)
 {
@@ -635,6 +681,7 @@ int main(int argc, char **argv)
 /* the cut-offs work on position 3 */
         test_cuts(i64_full);
         test_menu_update();
+        test_reset();
         fclose(g_ps_card);
         remove("work_card.img");
         if (g_i32_errors != 0)

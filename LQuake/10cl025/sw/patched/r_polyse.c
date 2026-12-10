@@ -271,7 +271,9 @@ void R_DrawTriangle( void )
 R_PolysetScanLeftEdge_C
 ====================
 */
-void R_PolysetScanLeftEdge_C(int height)
+#if defined(LQ_CHECK_POLY)
+// LQuake: id's loop, for the check build (LQ_CHECK_POLY: both run, the packages compared)
+static void R_PolysetScanLeftEdge_id(int height)
 {
 	do
 	{
@@ -331,6 +333,127 @@ void R_PolysetScanLeftEdge_C(int height)
 	} while (--height);
 }
 
+int lq_poly_checked, lq_poly_differ;
+#endif
+
+/* LQuake: id's loop with the edge's values and steps in locals (with -fno-strict-aliasing every store into */
+/* a package made the compiler read all the globals again); the same steps in the same order, the globals */
+/* written back at the end */
+void R_PolysetScanLeftEdge_C(int height)
+{
+	spanpackage_t	*pk;
+	byte	*pdest, *ptex;
+	short	*pz;
+	int		count, sfrac, tfrac, light, zi, err;
+	int		up, down, skinwidth;
+	int		pdest_x, pz_x, count_x, ptex_x, sfrac_x, tfrac_x, light_x, zi_x;
+	int		pdest_b, pz_b, count_b, ptex_b, sfrac_b, tfrac_b, light_b, zi_b;
+#if defined(LQ_CHECK_POLY)
+	static spanpackage_t	check[MAXHEIGHT + 1];
+	spanpackage_t	*first = d_pedgespanpackage;
+	spanpackage_t	*save_pk = d_pedgespanpackage;
+	byte	*save_pdest = d_pdest, *save_ptex = d_ptex;
+	short	*save_pz = d_pz;
+	int		save[7] = { d_aspancount, d_sfrac, d_tfrac, d_light, d_zi, errorterm, 0 };
+	int		i, h0 = height;
+#endif
+
+/* the edge's state and steps */
+	pk = d_pedgespanpackage;
+	pdest = d_pdest; pz = d_pz; count = d_aspancount; ptex = d_ptex;
+	sfrac = d_sfrac; tfrac = d_tfrac; light = d_light; zi = d_zi;
+	err = errorterm; up = erroradjustup; down = erroradjustdown;
+	skinwidth = r_affinetridesc.skinwidth;
+	pdest_x = d_pdestextrastep; pz_x = d_pzextrastep; count_x = d_countextrastep; ptex_x = d_ptexextrastep;
+	sfrac_x = d_sfracextrastep; tfrac_x = d_tfracextrastep; light_x = d_lightextrastep; zi_x = d_ziextrastep;
+	pdest_b = d_pdestbasestep; pz_b = d_pzbasestep; count_b = ubasestep; ptex_b = d_ptexbasestep;
+	sfrac_b = d_sfracbasestep; tfrac_b = d_tfracbasestep; light_b = d_lightbasestep; zi_b = d_zibasestep;
+	do
+	{
+		pk->pdest = pdest;
+		pk->pz = pz;
+		pk->count = count;
+		pk->ptex = ptex;
+		pk->sfrac = sfrac;
+		pk->tfrac = tfrac;
+		pk->light = light;
+		pk->zi = zi;
+		pk++;
+
+		err += up;
+		if (err >= 0)
+		{
+			pdest += pdest_x;
+			pz += pz_x;
+			count += count_x;
+			ptex += ptex_x;
+			sfrac += sfrac_x;
+			ptex += sfrac >> 16;
+			sfrac &= 0xFFFF;
+			tfrac += tfrac_x;
+			if (tfrac & 0x10000)
+			{
+				ptex += skinwidth;
+				tfrac &= 0xFFFF;
+			}
+			light += light_x;
+			zi += zi_x;
+			err -= down;
+		}
+		else
+		{
+			pdest += pdest_b;
+			pz += pz_b;
+			count += count_b;
+			ptex += ptex_b;
+			sfrac += sfrac_b;
+			ptex += sfrac >> 16;
+			sfrac &= 0xFFFF;
+			tfrac += tfrac_b;
+			if (tfrac & 0x10000)
+			{
+				ptex += skinwidth;
+				tfrac &= 0xFFFF;
+			}
+			light += light_b;
+			zi += zi_b;
+		}
+	} while (--height);
+/* the state back into the globals */
+	d_pedgespanpackage = pk;
+	d_pdest = pdest; d_pz = pz; d_aspancount = count; d_ptex = ptex;
+	d_sfrac = sfrac; d_tfrac = tfrac; d_light = light; d_zi = zi;
+	errorterm = err;
+#if defined(LQ_CHECK_POLY)
+/* the check: id's loop from the same start into another array; packages and the end state compared */
+	{
+		spanpackage_t	*mine_end = d_pedgespanpackage;
+		byte	*e_pdest = d_pdest, *e_ptex = d_ptex;
+		short	*e_pz = d_pz;
+		int		e[6] = { d_aspancount, d_sfrac, d_tfrac, d_light, d_zi, errorterm };
+
+		d_pedgespanpackage = check;
+		d_pdest = save_pdest; d_ptex = save_ptex; d_pz = save_pz;
+		d_aspancount = save[0]; d_sfrac = save[1]; d_tfrac = save[2]; d_light = save[3]; d_zi = save[4];
+		errorterm = save[5];
+		R_PolysetScanLeftEdge_id(h0);
+		lq_poly_checked += h0;
+		if ((memcmp(check, first, (size_t)h0 * sizeof(spanpackage_t)) != 0) || (d_pdest != e_pdest) ||
+			(d_ptex != e_ptex) || (d_pz != e_pz) || (d_aspancount != e[0]) || (d_sfrac != e[1]) ||
+			(d_tfrac != e[2]) || (d_light != e[3]) || (d_zi != e[4]) || (errorterm != e[5]))
+		{
+			lq_poly_differ++;
+		}
+		if ((lq_poly_checked >> 18) != ((lq_poly_checked - h0) >> 18))
+		{
+			ri.Con_Printf (PRINT_ALL, "LQ_CHECK_POLY: %d lines, %d differ\n", lq_poly_checked, lq_poly_differ);
+		}
+		d_pedgespanpackage = mine_end;
+		(void)save_pk;
+	}
+#endif
+}
+
 /*
 ===================
 FloorDivMod
@@ -347,21 +470,22 @@ void FloorDivMod (float numer, float denom, int *quotient,
 	int		q, r;
 	float	x;
 
+	// LQuake: floorf, not floor: the same integers (a float converts to double exactly), single precision only
 	if (numer >= 0.0)
 	{
 
-		x = floor(numer / denom);
+		x = floorf(numer / denom);
 		q = (int)x;
-		r = (int)floor(numer - (x * denom));
+		r = (int)floorf(numer - (x * denom));
 	}
 	else
 	{
 	//
 	// perform operations with positive values, and fix mod to make floor-based
 	//
-		x = floor(-numer / denom);
+		x = floorf(-numer / denom);
 		q = -(int)x;
-		r = (int)floor(-numer - (x * denom));
+		r = (int)floorf(-numer - (x * denom));
 		if (r != 0)
 		{
 			q--;
@@ -692,15 +816,17 @@ void R_PolysetCalcGradients (int skinwidth)
 
 	ystepdenominv = -xstepdenominv;
 
+// LQuake: ceilf, not ceil: the same integer (a float converts to double exactly), without the C library's
+// double-precision path (this CPU computes single precision only)
 // ceil () for light so positive steps are exaggerated, negative steps
 // diminished,  pushing us away from underflow toward overflow. Underflow is
 // very visible, overflow is very unlikely, because of ambient lighting
 	t0 = r_p0[4] - r_p2[4];
 	t1 = r_p1[4] - r_p2[4];
 	r_lstepx = (int)
-			ceil((t1 * p01_minus_p21 - t0 * p11_minus_p21) * xstepdenominv);
+			ceilf((t1 * p01_minus_p21 - t0 * p11_minus_p21) * xstepdenominv);
 	r_lstepy = (int)
-			ceil((t1 * p00_minus_p20 - t0 * p10_minus_p20) * ystepdenominv);
+			ceilf((t1 * p00_minus_p20 - t0 * p10_minus_p20) * ystepdenominv);
 
 	t0 = r_p0[2] - r_p2[2];
 	t1 = r_p1[2] - r_p2[2];

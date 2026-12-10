@@ -491,6 +491,13 @@ module.exports = {
       "At **Update complete.** the file is deleted from the card. If the screen asks for it, switch the board off and on.",
     ]],
     ["note", "Use only the file from `MENU_UPDATE/10cl025`. A menu file made for a different board leaves the board unable to start; it then has to be written again with a programming cable."],
+    ["h2", "Removing all machines (master reset)"],
+    ["ol", [
+      "Create a file named `LRESET.TXT` in the top folder of the SD card (what it contains does not matter).",
+      "Put the card in and switch on. In the machine menu the screen shows **erasing the machines ...**, then **All machines erased.**",
+      "The file is deleted from the card. Install the machines you want with F12.",
+    ]],
+    ["note", "The machine menu itself, the files on the card and the settings (Bluetooth, Wi-Fi, time zone) stay. Do not keep `LRESET.TXT` in the files you copy to a card: every card that has it erases the machines again."],
     ["p", "The machines themselves are updated by installing their newer `.LMC` files (section 4)."],
 
     /* ------------------------------------------------------------ 18 */

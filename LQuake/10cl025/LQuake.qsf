@@ -257,4 +257,4 @@ set_location_assignment PIN_E11 -to PAD2_N[4]      # U7.38
 set_location_assignment PIN_B10 -to PAD2_N[5]      # U7.44
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to PAD1_N[*]
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to PAD2_N[*]
-set_global_assignment -name SEED 3
+set_global_assignment -name SEED 1

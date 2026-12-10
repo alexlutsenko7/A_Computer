@@ -19,6 +19,8 @@
 #define UPD_PRESENT 1
 /* the file's 8.3 name as stored */
 #define UPD_NAME11 "LUPDATE BIN"
+/* the master reset's file (root folder), its 8.3 name as stored */
+#define MCH_RESET_NAME11 "LRESET  TXT"
 /* bytes that upd_slot_bytes reads */
 #define UPD_SLOT_BYTES 4
 /* the machine file is made for the other core board */
@@ -86,5 +88,9 @@ int32_t mch_check(const DIRENT *ps_entry, uint32_t ui32_board,
 /* later) keeps the ROMs of the same machine and loses another machine's. UPD_OK, UPD_EFLASH, FAT_EIO */
 int32_t mch_install(const DIRENT *ps_entry, int32_t i32_pos,
                     void (*pf_progress)(uint32_t ui32_done, uint32_t ui32_total), uint32_t *pui32_written);
+/* LRESET.TXT in the root folder (the master reset): UPD_FOUND, 0 = none, below 0 = card error */
+int32_t mch_reset_find(void);
+/* the master reset: every position's info sector erased (no machine installed). UPD_OK, UPD_EFLASH */
+int32_t mch_erase_all(void);
 
 #endif

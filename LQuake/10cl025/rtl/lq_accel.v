@@ -34,8 +34,8 @@ module lq_accel (
     input  wire        a_wempty
 );
 
-/* the shared FIFO's depth (log 2); the units' own FIFOs (log 2) */
-localparam integer CQ_BITS = 6;
+/* the shared FIFO's depth (log 2: 256 commands, the two block RAMs' full depth); the units' own FIFOs (log 2) */
+localparam integer CQ_BITS = 8;
 localparam integer UQ_BITS = 1;
 /* the units */
 localparam [1:0] U_SPAN = 2'd0, U_BLK = 2'd1, U_POLY = 2'd2, U_Z = 2'd3;

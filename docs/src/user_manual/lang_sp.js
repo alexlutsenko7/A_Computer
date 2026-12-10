@@ -489,6 +489,13 @@ module.exports = {
       "Con **Update complete.** el archivo se borra de la tarjeta. Si la pantalla lo pide, apague y encienda la placa.",
     ]],
     ["note", "Use solo el archivo de `MENU_UPDATE/10cl025`. Un archivo de menú hecho para otra placa deja la placa sin poder arrancar; entonces hay que volver a grabarla con un cable de programación."],
+    ["h2", "Quitar todas las máquinas (reinicio total)"],
+    ["ol", [
+      "Cree un archivo llamado `LRESET.TXT` en la carpeta principal de la tarjeta SD (su contenido no importa).",
+      "Inserte la tarjeta y encienda. En el menú de máquinas la pantalla muestra **erasing the machines ...** y luego **All machines erased.**",
+      "El archivo se borra de la tarjeta. Instale las máquinas que desee con F12.",
+    ]],
+    ["note", "El propio menú de máquinas, los archivos de la tarjeta y los ajustes (Bluetooth, Wi-Fi, zona horaria) se conservan. No guarde `LRESET.TXT` entre los archivos que copia a una tarjeta: cada tarjeta que lo tenga vuelve a borrar las máquinas."],
     ["p", "Las máquinas mismas se actualizan instalando sus archivos `.LMC` más recientes (sección 4)."],
 
     /* ------------------------------------------------------------ 18 */

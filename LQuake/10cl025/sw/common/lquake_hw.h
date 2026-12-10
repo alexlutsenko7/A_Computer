@@ -29,7 +29,7 @@
 #define PROG_BASE 0x00000000u
 #define PROG_MAX 0x00100000u
 /* the program's data and bss run on to below the stack (Quake II: 9.2 MB in all), the stack below STACK_TOP */
-#define STACK_TOP 0x00A40000u
+#define STACK_TOP 0x00A3E2A0u
 /* the start-up text screen (lq_con.c: 320 x 240 bytes) */
 #define FB0_BASE 0x00A40000u
 /* the ESP32 mailbox (MBOX_* below) and the file buffer behind it */

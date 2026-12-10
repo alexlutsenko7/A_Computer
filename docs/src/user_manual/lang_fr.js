@@ -489,6 +489,13 @@ module.exports = {
       "À **Update complete.**, le fichier est supprimé de la carte. Si l'écran le demande, éteignez puis rallumez la carte.",
     ]],
     ["note", "N'utilisez que le fichier de `MENU_UPDATE/10cl025`. Un fichier de menu fait pour une autre carte empêche la carte de démarrer ; il faut alors la reprogrammer avec un câble de programmation."],
+    ["h2", "Supprimer toutes les machines (réinitialisation complète)"],
+    ["ol", [
+      "Créez un fichier nommé `LRESET.TXT` dans le dossier principal de la carte SD (son contenu n'a pas d'importance).",
+      "Insérez la carte et allumez. Dans le menu des machines, l'écran affiche **erasing the machines ...**, puis **All machines erased.**",
+      "Le fichier est supprimé de la carte. Installez les machines voulues avec F12.",
+    ]],
+    ["note", "Le menu des machines lui-même, les fichiers de la carte et les réglages (Bluetooth, Wi-Fi, fuseau horaire) sont conservés. Ne gardez pas `LRESET.TXT` parmi les fichiers que vous copiez sur une carte : chaque carte qui le contient efface de nouveau les machines."],
     ["p", "Les machines elles-mêmes se mettent à jour en installant leurs fichiers `.LMC` plus récents (section 4)."],
 
     /* ------------------------------------------------------------ 18 */

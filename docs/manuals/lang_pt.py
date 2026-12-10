@@ -52,6 +52,13 @@ INSTALL = dict(
             'Com **Update complete.** o ficheiro é apagado do cartão. Se o ecrã o pedir, desligue e volte a ligar a placa.',
         ]),
         ('note', 'Use apenas o ficheiro de `MENU_UPDATE/10cl025`. Um ficheiro de menu feito para outra placa deixa a placa sem conseguir arrancar; tem então de ser gravada de novo com um cabo de programação.'),
+        ('h2', 'Remover todas as máquinas (reinício total)'),
+        ('ol', [
+            'Crie um arquivo chamado `LRESET.TXT` na pasta principal do cartão SD (o conteúdo não importa).',
+            'Insira o cartão e ligue. No menu de máquinas a tela mostra **erasing the machines ...** e depois **All machines erased.**',
+            'O arquivo é apagado do cartão. Instale as máquinas que quiser com F12.',
+        ]),
+        ('note', 'O próprio menu de máquinas, os arquivos do cartão e as configurações (Bluetooth, Wi-Fi, fuso horário) são mantidos. Não guarde `LRESET.TXT` entre os arquivos que você copia para um cartão: cada cartão que o tiver apaga as máquinas outra vez.'),
         ('p', 'As próprias máquinas são atualizadas instalando os seus ficheiros `.LMC` mais recentes (secção 3).'),
         ('p', 'Uma placa que ainda tem o menu anterior com quatro máquinas: ponha juntos no cartão os novos `LESP32.BIN` e `LUPDATE.BIN` e a pasta `MACHINES`. Primeiro é atualizado o ESP32 e depois o menu. Depois de desligar e ligar, o menu mostra três posições vazias: instale as máquinas com F12.'),
         ('h1', '5. Software não incluído'),

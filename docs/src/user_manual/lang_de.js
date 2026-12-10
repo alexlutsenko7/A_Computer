@@ -489,6 +489,13 @@ module.exports = {
       "Bei **Update complete.** wird die Datei von der Karte gelöscht. Wenn der Bildschirm dazu auffordert, schalten Sie die Platine aus und wieder ein.",
     ]],
     ["note", "Verwenden Sie nur die Datei aus `MENU_UPDATE/10cl025`. Mit einer Menüdatei für eine andere Platine kann die Platine nicht mehr starten; sie muss dann mit einem Programmierkabel neu beschrieben werden."],
+    ["h2", "Alle Maschinen entfernen (Master-Reset)"],
+    ["ol", [
+      "Legen Sie im obersten Ordner der SD-Karte eine Datei namens `LRESET.TXT` an (ihr Inhalt spielt keine Rolle).",
+      "Stecken Sie die Karte ein und schalten Sie ein. Im Maschinenmenü zeigt der Bildschirm **erasing the machines ...**, dann **All machines erased.**",
+      "Die Datei wird von der Karte gelöscht. Installieren Sie die gewünschten Maschinen mit F12.",
+    ]],
+    ["note", "Das Maschinenmenü selbst, die Dateien auf der Karte und die Einstellungen (Bluetooth, WLAN, Zeitzone) bleiben erhalten. Bewahren Sie `LRESET.TXT` nicht bei den Dateien auf, die Sie auf eine Karte kopieren: Jede Karte mit dieser Datei löscht die Maschinen erneut."],
     ["p", "Die Maschinen selbst werden aktualisiert, indem ihre neueren `.LMC`-Dateien installiert werden (Abschnitt 4)."],
 
     /* ------------------------------------------------------------ 18 */

@@ -35,6 +35,14 @@ static unsigned long long CPU_HZ = 56000000ull;
 static unsigned CACHE_LINES = 128u;
 static uint64_t g_fp_ops = 0, g_fdiv = 0, g_misal = 0;
 static uint64_t g_prof[262144];
+/* instruction cache misses per instruction word (imiss.bin); ISS_PCTRACE: every 256th instruction's address in the */
+/* profile's window (pctrace.bin: which functions run close together in time) */
+static uint64_t g_imissprof[262144];
+/* the watchpoint (ISS_WATCH) */
+static uint32_t g_watch_a, g_watch_v; static int g_watch_on;
+static FILE *g_ps_pctrace = NULL;
+/* data cache misses per 32-byte line of the first 32 MB (dmiss.bin), in the profile's window */
+static uint32_t g_dmissprof[1048576];
 /* profile from this frame on (ISS_PROF_FROM, default 20) */
 static uint64_t g_ui64_prof_from = 20u;
 static uint64_t g_acc_busy = 0, g_acc_stall = 0, g_acc_px = 0;
@@ -476,7 +484,9 @@ static void stats(void)
 
 /* ---- the LQuake accelerators (evaluation model) ---- */
 static uint32_t g_acc_p[32];
-static uint64_t g_acc_free = 0, g_acc_q[64];
+/* the units' command FIFO: its depth (lq_accel CQ_BITS; ISS_QDEPTH, at most 256) */
+static uint64_t g_acc_free = 0, g_acc_q[256];
+static uint32_t g_qdepth = 0;
 static uint32_t g_acc_qi = 0;
 static uint32_t g_tex_tag[256], g_src_tag[128];
 static float g_sp[9]; static int32_t g_sadj, g_tadj, g_bbs, g_bbt, g_cw, g_sw; static uint32_t g_cb, g_vb;
@@ -675,7 +685,25 @@ static void acc_go(uint32_t cmd)
 /* ---- the LQuake machine's units behind ACC_LO / ACC_HI (lq_accel): commands of 64 bits ---- */
 static uint32_t g_hw_lo, g_hw_unit, g_hw_sp[32], g_hw_bk[16], g_hw_po[16];
 static int32_t g_hw_zstep, g_hw_izi;
+/* the z unit's z buffer place and width (spans by place: lq_zspan K_PLACE) */
+static uint32_t g_hw_zbase, g_hw_zw;
+/* ISS_WATCH=hex address: every change of that word by a unit command or a CPU store is printed */
+static void watch_check(const char *who, uint32_t a, uint32_t b)
+{
+    uint32_t v;
+    if (g_watch_on == 0) { g_watch_on = (getenv("ISS_WATCH") != NULL) ? 1 : -1; if (g_watch_on) { g_watch_a = (uint32_t)strtoul(getenv("ISS_WATCH"), NULL, 16); memcpy(&g_watch_v, mem8(g_watch_a), 4); } }
+    if (g_watch_on < 0) return;
+    memcpy(&v, mem8(g_watch_a), 4);
+    if (v != g_watch_v) { printf("[watch] %08x: %08x -> %08x by %s %08x %08x, flip %llu, pc %08x\n", g_watch_a, g_watch_v, v, who, a, b, (unsigned long long)g_ui64_flips, g_ui32_pc); g_watch_v = v; }
+}
+static void hw_exec_(uint32_t hi, uint32_t lo);
 static void hw_exec(uint32_t hi, uint32_t lo)
+{
+    watch_check("cpu-before-cmd", hi, lo);
+    hw_exec_(hi, lo);
+    watch_check("unit-cmd", hi, lo);
+}
+static void hw_exec_(uint32_t hi, uint32_t lo)
 {
     uint32_t unit = (hi >> 28) & 3u, kind = hi >> 30, k;
     uint64_t c = 1, start;
@@ -692,7 +720,9 @@ static void hw_exec(uint32_t hi, uint32_t lo)
         else if (unit == 1u) g_hw_bk[hi & 15u] = lo;
         else if (unit == 2u) g_hw_po[hi & 15u] = lo;
         else if ((hi & 15u) == 0u) g_hw_zstep = (int32_t)lo;
-        else g_hw_izi = (int32_t)lo;
+        else if ((hi & 15u) == 1u) g_hw_izi = (int32_t)lo;
+        else if ((hi & 15u) == 2u) g_hw_zbase = lo & 0x1FFFFFEu;
+        else g_hw_zw = lo & 1023u;
     }
     else if ((unit == 0u) && (kind == 2u))
     {
@@ -721,6 +751,17 @@ static void hw_exec(uint32_t hi, uint32_t lo)
         g_acc_p[13] = g_hw_bk[9]; g_acc_p[14] = 0;
         c = acc_poly();
     }
+    else if ((unit == 3u) && (kind == 3u))
+    {
+/* a span by place: izi in the low word, count / v / u in the high word, the address from the z buffer's place */
+        uint32_t n = (hi >> 17) & 1023u, v = (hi >> 9) & 255u, u = hi & 511u;
+        uint32_t a = (g_hw_zbase + 2u * (v * g_hw_zw + u)) & 0x1FFFFFFu;
+        int32_t izi = (int32_t)lo;
+        if (g_zlog) fprintf(g_zlog, "Q %x %x %x %u %u %u %u\n", (unsigned)izi, (unsigned)g_hw_zstep, g_hw_zbase, g_hw_zw, v, u, n);
+        c = 7 + (n * 16u) / 10u;
+        while (n-- > 0) { int16_t z = (int16_t)(izi >> 16); memcpy(mem8(a), &z, 2); if (g_zlog) fprintf(g_zlog, "Y %x %x\n", a & 0x1FFFFFFu, (unsigned)(uint16_t)z); a += 2; izi += g_hw_zstep; }
+        if (g_zlog) { if (++g_zlog_n >= 20000) { fclose(g_zlog); g_zlog = NULL; } }
+    }
     else if ((unit == 3u) && (kind == 2u))
     {
         uint32_t a = lo & 0x1FFFFFFu, n = hi & 1023u;
@@ -738,22 +779,24 @@ static void hw_exec(uint32_t hi, uint32_t lo)
     }
     g_hw_ufree[unit] = start + c; g_acc_busy += c; g_hw_ubusy[unit] += c;
     if (g_hw_ufree[unit] > g_acc_free) g_acc_free = g_hw_ufree[unit];
-    g_acc_q[g_acc_qi] = g_hw_ufree[unit]; g_acc_qi = (g_acc_qi + 1u) % 64u;
+    if (g_qdepth == 0u) g_qdepth = getenv("ISS_QDEPTH") ? (uint32_t)atoi(getenv("ISS_QDEPTH")) : 256u;
+    g_acc_q[g_acc_qi] = g_hw_ufree[unit]; g_acc_qi = (g_acc_qi + 1u) % g_qdepth;
 }
-/* ISS_DEFER: the commands wait in a 64-entry queue as in lq_accel (done when it is full or the CPU reads */
+/* ISS_DEFER: the commands wait in a queue of the FIFO's depth as in lq_accel (done when it is full or the CPU reads */
 /* ACC_HI), so the CPU runs ahead of the units as on the FPGA; without it each command is done at once */
-static uint32_t g_dq_hi[64], g_dq_lo[64], g_dq_n = 0, g_dq_r = 0;
+static uint32_t g_dq_hi[256], g_dq_lo[256], g_dq_n = 0, g_dq_r = 0;
 static int g_dq_on = -1;
 static void hw_drain(void)
 {
-    while (g_dq_n > 0u) { hw_exec(g_dq_hi[g_dq_r], g_dq_lo[g_dq_r]); g_dq_r = (g_dq_r + 1u) % 64u; g_dq_n--; }
+    while (g_dq_n > 0u) { hw_exec(g_dq_hi[g_dq_r], g_dq_lo[g_dq_r]); g_dq_r = (g_dq_r + 1u) % 256u; g_dq_n--; }
 }
 static void hw_cmd(uint32_t hi, uint32_t lo)
 {
     if (g_dq_on < 0) g_dq_on = (getenv("ISS_DEFER") != NULL);
     if (!g_dq_on) { hw_exec(hi, lo); return; }
-    if (g_dq_n == 64u) { hw_exec(g_dq_hi[g_dq_r], g_dq_lo[g_dq_r]); g_dq_r = (g_dq_r + 1u) % 64u; g_dq_n--; }
-    g_dq_hi[(g_dq_r + g_dq_n) % 64u] = hi; g_dq_lo[(g_dq_r + g_dq_n) % 64u] = lo; g_dq_n++;
+    if (g_qdepth == 0u) g_qdepth = getenv("ISS_QDEPTH") ? (uint32_t)atoi(getenv("ISS_QDEPTH")) : 256u;
+    if (g_dq_n == g_qdepth) { hw_exec(g_dq_hi[g_dq_r], g_dq_lo[g_dq_r]); g_dq_r = (g_dq_r + 1u) % 256u; g_dq_n--; }
+    g_dq_hi[(g_dq_r + g_dq_n) % 256u] = hi; g_dq_lo[(g_dq_r + g_dq_n) % 256u] = lo; g_dq_n++;
 }
 static void acc_sync(void)
 {
@@ -927,9 +970,14 @@ static uint8_t *data_ptr(uint32_t ui32_addr, uint32_t ui32_store)
     if (ui32_addr < SDRAM_SIZE)
     {
         pui8_ptr = g_pui8_sdram + ui32_addr;
+        if ((ui32_store != NO) && (g_watch_on > 0) && ((ui32_addr & ~3u) == g_watch_a) && (g_ui64_flips >= 470u))
+        {
+            printf("[watch] cpu store to %08x at pc %08x, flip %llu, ra %08x\n", ui32_addr, g_ui32_pc, (unsigned long long)g_ui64_flips, g_aui32_x[1]);
+        }
 /* loads go through the cache (stores write through without waiting) */
         if ((ui32_store == NO) && (cache_miss(g_aui32_dtag, ui32_addr) == YES))
         {
+            if (g_ui64_flips > g_ui64_prof_from) g_dmissprof[(ui32_addr >> 5) & 0xFFFFFu]++;
             g_ui64_dmiss++;
             g_ui64_cycles += MISS_CYCLES;
         }
@@ -953,7 +1001,11 @@ static void trap(uint32_t ui32_cause, uint32_t ui32_tval)
     g_ui32_mstatus &= ~MSTATUS_MIE;
     g_ui32_pc = g_ui32_mtvec;
     g_ui64_traps++;
-    if ((ui32_cause == EXC_LOAD_ALIGN) || (ui32_cause == EXC_STORE_ALIGN)) g_misal++;
+    if ((ui32_cause == EXC_LOAD_ALIGN) || (ui32_cause == EXC_STORE_ALIGN))
+    {
+        if (g_misal < 5u) printf("[iss] misaligned %s at pc %08x, address %08x, flip %llu\n", (ui32_cause == EXC_LOAD_ALIGN) ? "load" : "store", g_ui32_mepc, ui32_tval, (unsigned long long)g_ui64_flips); if (g_misal < 5u) printf("[iss] s0 %08x a5 %08x\n", g_aui32_x[8], g_aui32_x[15]);
+        g_misal++;
+    }
 }
 
 /* a CSR read */
@@ -1232,6 +1284,7 @@ static void step(void)
         memcpy(&ui32_insn, g_pui8_sdram + g_ui32_pc, 4u);
         if (cache_miss(g_aui32_itag, g_ui32_pc) == YES)
         {
+            if ((g_ui32_pc < 0x100000u) && (g_ui64_flips > g_ui64_prof_from)) g_imissprof[g_ui32_pc >> 2]++;
             g_ui64_imiss++;
             g_ui64_cycles += MISS_CYCLES;
         }
@@ -1515,6 +1568,7 @@ int main(int argc, char **argv)
         snprintf(ac_path, sizeof(ac_path), "%s/opl.bin", g_pc_out);
         g_ps_opl = fopen(ac_path, "wb");
         cpu_reset();
+        if (getenv("ISS_PCTRACE") != NULL) g_ps_pctrace = fopen(getenv("ISS_PCTRACE"), "wb");
         g_ui64_next_frame = US_PER_S / FRAME_HZ;
         g_ui64_next_tick = TICK_PERIOD_US;
     }
@@ -1523,7 +1577,11 @@ int main(int argc, char **argv)
     {
         uint64_t c0 = g_ui64_cycles; uint32_t pc0 = g_ui32_pc;
         step();
-        if ((pc0 < 0x100000u) && (g_ui64_flips > g_ui64_prof_from)) g_prof[pc0 >> 2] += g_ui64_cycles - c0;
+        if ((pc0 < 0x100000u) && (g_ui64_flips > g_ui64_prof_from))
+        {
+            g_prof[pc0 >> 2] += g_ui64_cycles - c0;
+            if ((g_ps_pctrace != NULL) && ((g_ui64_instr & 255u) == 0u)) fwrite(&pc0, 4, 1, g_ps_pctrace);
+        }
         if (g_ui32_restart == YES)
         {
             printf("[iss] %.3f s: restart\n", (double)now_us() / US_PER_S);
@@ -1584,6 +1642,11 @@ int main(int argc, char **argv)
     {
         FILE *pf = fopen("prof.bin", "wb");
         if (pf) { fwrite(g_prof, sizeof g_prof, 1, pf); fclose(pf); }
+        pf = fopen("imiss.bin", "wb");
+        if (pf) { fwrite(g_imissprof, sizeof g_imissprof, 1, pf); fclose(pf); }
+        if (g_ps_pctrace != NULL) fclose(g_ps_pctrace);
+        pf = fopen("dmiss.bin", "wb");
+        if (pf) { fwrite(g_dmissprof, sizeof g_dmissprof, 1, pf); fclose(pf); }
     }
     if (g_ps_wav != NULL)
     {

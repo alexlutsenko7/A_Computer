@@ -62,7 +62,7 @@ zsp = []
 cur = None
 for l in open(R + 'zspan.txt'):
     t = l.split()
-    if t[0] == 'Z':
+    if t[0] in ('Z', 'Q'):
         cur = [t, []]
         zsp.append(cur)
     else:
@@ -116,10 +116,18 @@ for r in range(ROUNDS):
     # z spans
     exp = {}
     for z, ys in zsp[r * NZ:(r + 1) * NZ]:
-        izi, st, a, n = int(z[1], 16), int(z[2], 16), int(z[3], 16), int(z[4])
-        cmd(3, 1, st, 0)
-        cmd(3, 1, izi, 1)
-        cmd(3, 2, a, 0, n << 32)
+        if z[0] == 'Q':
+            # a span by place: the unit computes the address from the z buffer's place and width
+            izi, st, zb, zw, v, u, n = int(z[1], 16), int(z[2], 16), int(z[3], 16), int(z[4]), int(z[5]), int(z[6]), int(z[7])
+            cmd(3, 1, st, 0)
+            cmd(3, 1, zb, 2)
+            cmd(3, 1, zw, 3)
+            cmd(3, 3, izi, 0, ((n << 17) | (v << 9) | u) << 32)
+        else:
+            izi, st, a, n = int(z[1], 16), int(z[2], 16), int(z[3], 16), int(z[4])
+            cmd(3, 1, st, 0)
+            cmd(3, 1, izi, 1)
+            cmd(3, 2, a, 0, n << 32)
         for t in ys:
             a, v = int(t[1], 16), int(t[2], 16)
             exp[a] = v & 255

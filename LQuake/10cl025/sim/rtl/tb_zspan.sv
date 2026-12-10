@@ -1,5 +1,6 @@
 /* tb_zspan -- lq_zspan against Quake II's z spans logged by the simulator (zspan.txt): */
-/* Z izi izistep address count = a span, Y address value = a z value written; the last value per address compared */
+/* Z izi izistep address count = a span (its address from the CPU), Q izi izistep zbase zwidth v u count = a span by */
+/* place (the unit computes the address), Y address value = a z value written; the last value per address compared */
 `timescale 1ns/1ps
 module tb_zspan;
 reg clk = 0, rst_n = 0;
@@ -44,6 +45,16 @@ begin
             send({2'b01, 26'd0, 4'd0, b});
             send({2'b01, 26'd0, 4'd1, a});
             send({2'b10, 20'd0, n[9:0], 7'd0, c[24:0]});
+            ns++;
+        end
+        if ((k.len() > 2) && (k[0] == "Q"))
+        begin
+            automatic int zb, zw, v, u;
+            r = $sscanf(k, "Q %h %h %h %d %d %d %d", a, b, zb, zw, v, u, n);
+            send({2'b01, 26'd0, 4'd0, b});
+            send({2'b01, 26'd0, 4'd2, zb});
+            send({2'b01, 26'd0, 4'd3, zw});
+            send({2'b11, 2'b11, 1'b0, n[9:0], v[7:0], u[8:0], a});
             ns++;
         end
         if ((k.len() > 2) && (k[0] == "Y")) begin r = $sscanf(k, "Y %h %h", a, b); exp_z[a] = b; total++; end
