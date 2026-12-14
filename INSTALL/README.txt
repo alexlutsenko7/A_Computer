@@ -14,7 +14,7 @@ The board's flash holds the machine menu and three machines at a time. You choos
 Machines: LSpectrum (ZX Spectrum 128K), L64 (Commodore 64), LTari 800 / LTari 130 (Atari 800XL / 130XE),
 LNES (Nintendo Entertainment System), LMega (Sega Mega Drive / Genesis; 10CL025 board only),
 LNext (ZX Spectrum Next; 10CL025 board only), LDoom (id Software's Doom; 10CL025 board only),
-LQuake (id Software's Quake II; 10CL025 board only).
+LQuake (id Software's Quake II; 10CL025 board only), LDuke (Duke Nukem 3D; 10CL025 board only).
 LNES and LMega are new: they run on the board, but were tried with only a few games when this file was written.
 LNext is the newest: it started NextZXOS on the board in a test set-up; its picture on a monitor, its sound,
 the joysticks and the USB keyboard were not tested yet. LNext needs the Spectrum Next distribution
@@ -36,8 +36,9 @@ KR Hangugeo, JP Nihongo.
 LDoom needs a Doom WAD file anywhere on the card (DOOM1.WAD of the shareware Doom, or your own DOOM.WAD /
 DOOM2.WAD ...). LQuake needs the folder QUAKE2/baseq2 with pak0.pak (the Quake II demo's, or your own full game's
 pak0.pak, pak1.pak, pak2.pak) and the empty folders QUAKE2/baseq2/save/current, save/save0 ... save/save14 and
-QUAKE2/baseq2/scrnshot. Both need the ESP32 firmware v2.
+QUAKE2/baseq2/scrnshot. LDuke needs the folder DUKE3D with DUKE3D.GRP (the shareware Duke Nukem 3D's, or
+your own full game's). All three need the ESP32 firmware v2.
 
-Not included: games and other programs, the Doom and Quake II game data, the Commodore 64 ROMs (copyrighted) and
+Not included: games and other programs, the Doom, Quake II and Duke Nukem 3D game data, the Commodore 64 ROMs (copyrighted) and
 the Spectrum Next's system files.
 Get them yourself; see section 5 of the installation guide.

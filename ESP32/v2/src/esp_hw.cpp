@@ -74,6 +74,8 @@
 #define ID_DM 0x444D0001u
 /* LQuake ("Q2") */
 #define ID_Q2 0x51320001u
+/* LDuke ("DK": Duke Nukem 3D) */
+#define ID_DK 0x444B0001u
 /* the machine menu, without and with the flash stream, and with the machine positions */
 #define ID_MN 0x4D4E0001u
 #define ID_MN2 0x4D4E0002u
@@ -255,6 +257,7 @@ int32_t g_i32_machine_md;
 int32_t g_i32_machine_next;
 int32_t g_i32_machine_doom;
 int32_t g_i32_machine_quake;
+int32_t g_i32_machine_duke;
 int32_t g_i32_machine_menu;
 /* hw.h: 1 = the menu has the three machine positions (link version 3) */
 int32_t g_i32_menu_positions;
@@ -1267,12 +1270,13 @@ static bool probe(void)
     b_found = false;
     if ((ui32_id != ID_ZX) && (ui32_id != ID_C64) && (ui32_id != ID_AT) && (ui32_id != ID_MN) && (ui32_id != ID_MN2) &&
         (ui32_id != ID_MN3) && (ui32_id != ID_NES) && (ui32_id != ID_MD) && (ui32_id != ID_NX) && (ui32_id != ID_DM) &&
-        (ui32_id != ID_Q2))
+        (ui32_id != ID_Q2) && (ui32_id != ID_DK))
     {
 /* nearly an ID: say so, it is a wiring or timing problem */
         if (near_id(ui32_id, ID_ZX) || near_id(ui32_id, ID_C64) || near_id(ui32_id, ID_AT) || near_id(ui32_id, ID_MN) ||
             near_id(ui32_id, ID_MN2) || near_id(ui32_id, ID_MN3) || near_id(ui32_id, ID_NES) || near_id(ui32_id, ID_MD) ||
-            near_id(ui32_id, ID_NX) || near_id(ui32_id, ID_DM) || near_id(ui32_id, ID_Q2))
+            near_id(ui32_id, ID_NX) || near_id(ui32_id, ID_DM) || near_id(ui32_id, ID_Q2) ||
+            near_id(ui32_id, ID_DK))
         {
             Serial.printf("loader: core id %08lx read with bit errors (link timing?)\r\n", (unsigned long)ui32_id);
         }
@@ -1291,6 +1295,7 @@ static bool probe(void)
         g_i32_machine_next = 0;
         g_i32_machine_doom = 0;
         g_i32_machine_quake = 0;
+        g_i32_machine_duke = 0;
         g_i32_machine_menu = 0;
 /* the C64 */
         if (ui32_id == ID_C64)
@@ -1326,6 +1331,11 @@ static bool probe(void)
         if (ui32_id == ID_Q2)
         {
             g_i32_machine_quake = YES;
+        }
+/* Duke Nukem 3D */
+        if (ui32_id == ID_DK)
+        {
+            g_i32_machine_duke = YES;
         }
 /* the machine menu, any version; only version 3 has the machine positions */
         g_i32_menu_positions = 0;
@@ -1392,6 +1402,11 @@ static const char *machine_name(void)
     else if (g_i32_machine_quake != 0)
     {
         pc_name = "LQuake";
+    }
+/* Duke Nukem 3D */
+    else if (g_i32_machine_duke != 0)
+    {
+        pc_name = "LDuke";
     }
     else
     {

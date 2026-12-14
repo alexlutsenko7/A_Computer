@@ -67,6 +67,7 @@
 #include "md.h"
 #include "doom.h"
 #include "quake.h"
+#include "duke.h"
 #include "next.h"
 #include "espat.h"
 #include "reset.h"
@@ -3381,8 +3382,8 @@ static void screenshot(void)
             osd_text(OSD_ROWS - YES, 0, " Saving the picture ...", OSD_COLS, YES);
             osd_show(0);
         }
-/* the first free name (LQuake: in its folder QUAKE2), then the machine's picture */
-        ui32_dir = (g_i32_machine_quake != 0) ? quake_folder() : g_ui32_dir_clus;
+/* the first free name (LQuake: in its folder QUAKE2, LDuke: DUKE3D), then the machine's picture */
+        ui32_dir = (g_i32_machine_quake != 0) ? quake_folder() : ((g_i32_machine_duke != 0) ? duke_folder() : g_ui32_dir_clus);
         i32_result = shot_name(ui32_dir, ac_name11);
         if (i32_result == FAT_OK)
         {
@@ -3415,6 +3416,11 @@ static void screenshot(void)
             {
 /* LQuake */
                 i32_result = quake_screenshot(ui32_dir, ac_name11);
+            }
+            else if (g_i32_machine_duke != 0)
+            {
+/* LDuke */
+                i32_result = duke_screenshot(ui32_dir, ac_name11);
             }
 /* LMega */
             else if (g_i32_machine_md != 0)
@@ -4390,6 +4396,11 @@ static void machine_main(void)
     {
         note("No folder QUAKE2 on the card", "(QUAKE2/baseq2/pak0.pak)");
     }
+/* LDuke: the game's folder on the card, then it runs */
+    if ((g_i32_machine_duke != 0) && (duke_start() != DUKE_OK))
+    {
+        note("No folder DUKE3D on the card", "(DUKE3D/DUKE3D.GRP)");
+    }
 /* the main loop */
     ui32_draw_time = TIMER;
     while (true)
@@ -4444,8 +4455,8 @@ static void machine_main(void)
         {
             doom_play_keys(ui32_keys);
         }
-/* LQuake: only F3 (the Bluetooth menu); the game has its own menus */
-        else if (g_i32_machine_quake != 0)
+/* LQuake, LDuke: only F3 (the Bluetooth menu); the games have their own menus */
+        else if ((g_i32_machine_quake != 0) || (g_i32_machine_duke != 0))
         {
             if ((ui32_keys & K_BT) != 0)
             {
@@ -4488,6 +4499,11 @@ static void machine_main(void)
         else if (g_i32_machine_quake != 0)
         {
             quake_service();
+        }
+/* LDuke: the same */
+        else if (g_i32_machine_duke != 0)
+        {
+            duke_service();
         }
         else
         {
@@ -4797,9 +4813,10 @@ void loader_reset_all(void)
     at_reset();
     nes_reset();
     md_reset();
-/* LDoom, LQuake */
+/* LDoom, LQuake, LDuke */
     doom_reset();
     quake_reset();
+    duke_reset();
     next_reset();
 /* LNext's Wi-Fi module: the UART is the Bluetooth part's again, the radio goes off */
     espnet_stop();

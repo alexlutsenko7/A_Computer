@@ -13,11 +13,13 @@ greybox_tmp/
 !AMenu/*/output_files/LUPDATE.BIN
 !AMenu/*/output_files/machines/
 !AMenu/*/output_files/machines/*.LMC
-# game data (Doom WAD files, Quake pak files): never in the repository
+# game data (Doom WAD files, Quake pak files, Duke Nukem 3D GRP files): never in the repository
 *.wad
 *.WAD
 *.pak
 *.PAK
+*.grp
+*.GRP
 # LNES test results, LMega simulation copies
 LNES/*/sim/t_*/
 LMega/*/sim/src_sim/

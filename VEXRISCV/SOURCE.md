@@ -16,7 +16,7 @@ are not cached by the data cache (I/O). Reset vector = the input `externalResetV
 
 ## LQuake's CPU: `VexRiscvLQ.v`, `GenLQuake.scala`
 
-The CPU of LQuake (`LQuake/10cl025`): RV32IMF (VexRiscv with its FPU plugin, single precision), 8 KB instruction
+The CPU of LQuake (`LQuake/10cl025`) and LDuke (`LDuke/10cl025`): RV32IMF (VexRiscv with its FPU plugin, single precision), 8 KB instruction
 cache, 8 KB data cache, otherwise as LDoom's (Wishbone buses, bit 31 = not cached, the timer interrupt).
 
 - `GenLQuake.scala`: our generator object (VexRiscv's `GenCoreDefault` with the FPU plugin added and the LiteX

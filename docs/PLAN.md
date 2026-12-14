@@ -2310,3 +2310,86 @@ before", made by a copy of mk_flash.py from those files) in Games/ESP_32/Machine
   new LQuake) made, NOT programmed: the board was disconnected (no JTAG, no COM12). Not on hardware yet.
 - On hardware (user, 2026-12-09): the new LQuake works and runs better than the old one.
 - Master reset (LRESET.TXT) tried on hardware: works (user, 2026-12-09). The comparison file LQuakeOld_10cl025.LMC deleted (user).
+
+## 2026-12-11: tenth machine LDuke (Duke Nukem 3D), 10CL025 only; simulator only so far
+
+User: "Lets add DukeNukem3D"; choices (user): Chocolate Duke Nukem 3D as the source, the Build licence accepted,
+MIDI music played (on the OPL2), the user's DUKE3D.GRP (full 1.3D, 26,524,524 bytes; in the project's top folder,
+never published) for the tests.
+- `DUKE3D/`: Chocolate Duke3D @1cfa190 unchanged (Engine/src without enet/windows, Game/src, README.md) +
+  `BUILDLIC.TXT` (Ken Silverman's Build licence, required with the source) + `COPYING.TXT` (GPL-2) + SOURCE.md.
+- `LDuke/10cl025`: LDoom's FPGA design copied (`dm_*` -> `dk_*`), ID "LDK1", core ID 444B_0001, tag byte C3
+  (A5 5A C3 3C); software: the kept files compiled unchanged (int32_t forced to int as on the PC: newlib's long
+  clashed with the game's declarations; -fcommon; stand-in headers in `sw/compat/`: SDL.h, dirent.h, conio.h /
+  dos.h for the AdLib ports, sys/uio.h, newlib's strlwr / strupr / itoa hidden); platform layer `sw/port/`
+  (display, input as PC scan codes, files through the mailbox after LQuake's q2_files.c, Apogee mixer driver on
+  the 140 Hz tick, MIDI on the OPL2 through Apogee's AL driver and a task_man on the tick, a cheat-code menu).
+  Memory: program + 3.2 MB bss from 0, heap to 0x1EC0000 (the whole art cached), stack, frame buffers, mailbox
+  0x1F20000 / file buffer 0x1F21000 (936 KB).
+- Found on the way (simulator, `sim/iss/lduke_iss.c` = LDoom's with LQuake's mailbox, the PC in the statistics):
+  opendir refused a second listing (the GRP search leaves one open): the include file names came out as
+  "DEFS.CON/"; the GRP was read whole for a CRC (26 MB through the ESP32: over a minute) -> `patched/filesystem.c`
+  takes the known CRCs by size; newgame() hung in `while (Sound[x].lock >= 200);` (not volatile, GCC made it a
+  jump to itself) -> premap.c at -O0 (as Chocolate's own build); Chocolate's mixer is all doubles (the level ran
+  at 0.1 frames/s) -> `patched/mv_mix.c` integer mixers (the slots stay 8 bytes for multivoc.c),
+  `patched/mvreverb.c` integer downmix and no reverb; `patched/midi.c` one static removed.
+- Simulator result: start-up, intro, menus, E1L1 loaded and played (walk, turn, fire), status bar right, sound
+  without losses, MIDI on the OPL2; ~10 frames/s in E1L1 at 56 MHz (4 KB caches).
+- ESP32/v2: `src/duke.cpp` / `duke.h` (copy of quake.cpp: folder DUKE3D, LDuke's mailbox, 320 x 200 Print
+  Screen), hooks in esp_hw.cpp (ID_DK), hw.h, main.cpp, v2.ino (`duke` console command); compiles (1,827,043
+  bytes). `AMenu/ep4_ce15/tools/mk_flash.py`: LDuke entry. `tools/make_github.py`: LDuke + DUKE3D, GRP files
+  kept out (by name and by their "KenSilverman" header). IP_BLOCKS.txt updated.
+- Quartus: 9,561 LEs (39 %), timing clean (setup +1.109 ns, hold +0.128 ns); machine file LDuke_10cl025.LMC made
+  (mk_flash.py also remade L.jic and the other machine files from unchanged sources).
+- Not done: hardware; the reverb; speed work (LQuake's 66 MHz / 8 KB caches / code placement); manuals.
+
+## 2026-12-12: LDuke black screen on hardware = ESP32 did not know the core ID
+
+First start on the board (user): black screen. ESP32 console: "core id 444b0001 read with bit errors" - `probe()` in
+`ESP32/v2/src/esp_hw.cpp` lacked ID_DK in its list of known IDs, and 444B_0001 is 2 bits from LDoom's 444D_0001, so
+it was taken for a link error and the file service never started (the game waited for DUKE3D.GRP). ID_DK added to
+both lists; firmware 1,827,103 bytes uploaded over COM12; the console then showed the GRP being read. Staged as
+Games/ESP_32/LESP32.BIN (with DUKE3D/DUKE3D.GRP and Machines/LDuke_10cl025.LMC).
+- Same day: the LDuke menu's cheat codes did nothing (user). The menu typed its keys ("dn" + code) from
+  input_poll(), which the game calls many times a frame (every KB_KeyWaiting / _idle): D went down and up before
+  cheats() looked. The typing step moved to the end of `_nextpage` (`sw/port/dk_display.c`; one key step per shown
+  frame). Simulator (`sim/iss/cheat.script`: new game, Mode, B on God mode): "GOD MODE: ON". Boot ROM unchanged
+  (FPGA not rebuilt); LDuke_10cl025.LMC remade and staged in Games/ESP_32/Machines.
+- Same day: look up / down on the pad (user: enemies above could not be shot; auto-aim only takes targets near
+  the view's height). User's choice: **C held + Up / Down = Page Up / Page Down** (the game's Look_Up / Look_Down,
+  the view springs back); C alone still opens. `sw/port/dk_input.c` (VK_LOOK_UP / VK_LOOK_DOWN; Up / Down in the
+  game's menus). Simulator (`sim/iss/look.script`): looks up while held, back after. Boot ROM unchanged; machine
+  file remade and staged; README key table updated.
+
+## 2026-12-14: LDuke faster: LQuake's computer + a drawing unit for the Build engine (not on hardware yet)
+
+User: "Lets do 1 and 2 together" (1 = LQuake's CPU speed-ups, 2 = a drawing unit for the three pixel loops).
+Profile of the 12-12 build in the simulator (new script lines `profon` / `profsave`): vlineasm4 33 %, mvlineasm4 11 %,
+hlineasm4 8 %, soft float / 64-bit division about 5 %; the simulated frame count moved ~20 % with the code's place
+(4 KB direct-mapped caches). Backup of the hardware-verified version: `tmp/lduke_backup_2026-12-12/`.
+- FPGA: `rtl/LDuke.v` = LQuake's top (core ID 444B_0001, next_loader at 66 MHz), `rtl/dk_soc.v` = lq_soc with the ID
+  "LDK1", `dk_audio` (OPL2, DDS steps for 66 MHz) and `dk_accel`; lq_bus / lq_cache / lq_pll and LDoom's dm_video /
+  dm_i2s used from their folders (dk_bus, dk_video, dk_i2s deleted: renamed copies). CPU VexRiscvLQ.v (RV32IMF,
+  8 KB caches). `rtl/dk_accel.v`: 256-command FIFO, parameters (window), VLINE / MVLINE (4 columns) / HLINE / COPY,
+  ~8 clocks per pixel, 8 KB texel + 8 KB shade caches (lq_cache), byte collector -> lq_bus write FIFO. 17,390 LEs
+  (71 %), 63 % memory bits, timing clean with SEED 3 (setup +0.106 ns, hold +0.135 ns; seeds 1 / 2 failed in
+  lq_bus -> md_sdram address paths by 0.48 / 0.15 ns), fully constrained.
+- Software: RV32IMF (`start.S`: FPU on, caller-saved float registers + fcsr saved in the trap entry);
+  `sw/patched/draw.c` (the three loops -> `sw/port/dk_accel.c`; `-DDK_UNITS_START=0` = CPU only); the frame drawn
+  through SDRAM_UNCACHED, the unit copies it to the frame buffer; order: inside drawrooms() unit and CPU draw at the
+  same time (no overlaps), the CPU waits at its end; outside it waits per command; unit caches flushed per
+  drawrooms() and after a tile load (wrappers `--wrap=drawrooms,TILE_MakeAvailable,setviewback`); after setviewback
+  8 KB read to replace the CPU's data cache (pictures drawn into tiles).
+- Checks: `sim/model` model vs the engine's own loops 60,000 random cases PASS; `sim/iss` (66 MHz, 8 KB caches, FPU,
+  unit model, `ISS_DEFER`, order check `ISS_CHECK`; note: a Windows program sees Linux variables only through
+  `WSLENV`) E1L1 + warps E1L2..E2L1: pictures right, check 0 / 0 / 0; **~31 fps in E1L1** (was ~10); detector proven
+  by `run_check_test.sh` (1 / 1 / 1); `sim/rtl/run_sim.sh` unit + lq_bus + md_sdram + SDRAM model vs the model:
+  3 seeds x 8 phases PASS.
+- Machine file `AMenu/10cl025/output_files/machines/LDuke_10cl025.LMC` remade. ESP32 unchanged.
+- Same day: code placement for the instruction cache (LQuake's `mk_hot.py` copied as `LDuke/10cl025/sw/mk_hot.py`,
+  profile `sw/port/dk_hot.prof` from a warp tour E1L1 .. E2L1, simulator trace `pctrace.bin` with profon / profsave):
+  110 hot functions in 48 pages; I$ misses -37 %, frames +5 %; **E1L1 ~33 fps in the simulator**; order check clean
+  again on the final program. Machine file remade.
+- Whole computer in Questa (`LDuke/10cl025/sim/rtl/run_machine.sh +define+RUN_MS=20`, tb_lduke.sv from LQuake's):
+  the self-test `sw/test` (now with the drawing unit: wall at an odd place, masked wall, floor row, flush after new
+  texels, copy; 68 commands) PASS after ~12.5 ms, SDRAM model errors 0. Staged: Games/ESP_32/Machines/LDuke_10cl025.LMC.

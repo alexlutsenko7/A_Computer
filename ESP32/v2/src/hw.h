@@ -171,6 +171,8 @@ extern int32_t g_i32_machine_next;
 /* LDoom (id Software's Doom on the FPGA's RISC-V CPU) */
 extern int32_t g_i32_machine_doom;
 extern int32_t g_i32_machine_quake;
+/* LDuke (Duke Nukem 3D on the FPGA's RISC-V CPU) */
+extern int32_t g_i32_machine_duke;
 extern int32_t g_i32_machine_menu;
 /* the machine menu with three machine positions of 2 MB (core ID 4D4E_0003): machines can be */
 /* installed from the card; an older menu must be updated first (LUPDATE.BIN) */

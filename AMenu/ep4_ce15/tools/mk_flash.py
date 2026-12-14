@@ -72,6 +72,10 @@ MACHINES = [
     # SD card). Tag byte 99: the bytes below 80 that read the same in both bit orders are all taken
     ('LQuake', 'LQuake', 'LQuake', 0x99, 0x51320001, ('LQuake', 'Quake II'), 'LQuake/10cl025/lquake_rom.hex', 0,
      ('10cl025',)),
+    # Duke Nukem 3D on LDoom's machine (the program in its ROM area, DUKE3D.GRP on the SD card). Tag byte C3:
+    # the next one that reads the same in both bit orders
+    ('LDuke', 'LDuke', 'LDuke', 0xC3, 0x444B0001, ('LDuke', 'Duke Nukem 3D'), 'LDuke/10cl025/lduke_rom.hex', 0,
+     ('10cl025',)),
 ]
 # the machines of L.jic, position 1 to 3
 INSTALLED = ('LSpectrum', 'L64', 'LTari800')
