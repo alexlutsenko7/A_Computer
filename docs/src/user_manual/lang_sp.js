@@ -520,7 +520,7 @@ module.exports = {
     ]],
     ["h2", "Disquetes y disco duro"],
     ["p", "**F12** abre la lista de archivos en la carpeta `AMIGA`. **Enter** sobre un `.adf` mete ese disquete en la unidad DF0; otro `.adf` lo sustituye. Enter sobre un `.hdf` lo convierte en el disco duro y reinicia el Amiga. LAmiga arranca con la disquetera vacía y con el primer `.hdf` de la carpeta como disco duro, así que un AmigaOS instalado arranca solo. Un disquete en DF0 arranca antes que el disco duro."],
-    ["p", "AmigaOS (Workbench) también se compra: instale AmigaOS 3.2 desde sus imágenes de disquete en una imagen de disco duro, como en un Amiga real. Una imagen de disco duro vacía se crea en un PC, por ejemplo con WinUAE (CD & Hard drives, Add Hardfile, Create hardfile). En esta versión las imágenes de disquete están protegidas contra escritura para el Amiga."],
+    ["p", "AmigaOS (Workbench) también se compra: instale AmigaOS 3.2 desde sus imágenes de disquete en una imagen de disco duro, como en un Amiga real. Una imagen de disco duro vacía se crea en un PC, por ejemplo con WinUAE (CD & Hard drives, Add Hardfile, Create hardfile). El Amiga escribe en las imágenes de disquete como en disquetes reales; un archivo marcado como de solo lectura sigue protegido contra escritura."],
     ["h2", "Teclas, ratón y joysticks"],
     ["table", ["Tecla", "Qué hace"], [
       ["Teclas **Windows** (**Menú** = Amiga derecha)", "Tecla Amiga izquierda / derecha"],

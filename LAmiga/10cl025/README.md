@@ -62,8 +62,8 @@ reset of the Amiga (also its own), so the firmware tells it again every second.
 Floppy tracks are sent as the Amiga's own MFM format (11 sectors of 1088 bytes and a gap, clock bits worked out),
 sector after sector as long as the disk DMA asks; a written track is collected from Paula's FIFO, its sectors found
 by their sync words, their header and data checksums checked, and written into the ADF file (a sector that fails
-its checksums is refused and counted). Floppy writes are off by default: the disks are write-protected for the
-Amiga until `amiga fwrite on`.
+its checksums is refused and counted). Floppy writes are on by default (`CFG_FWRITE`); `amiga fwrite off`
+write-protects every disk for the Amiga, and a read-only file is always write-protected.
 
 ## Hard disk
 
@@ -128,8 +128,8 @@ On the 10CL025 with the rev 2 I/O board (loaded over JTAG and started from the f
   Voyage and Cream run when the Amiga starts with a plain PAL screen (Early Startup: Boot With No Startup-Sequence).
   Started from a Workbench in MULTISCAN:Productivity they inherit its AGA display registers and tear, the same
   in WinUAE: not a fault of the machine.
-- Floppy writes into an ADF (`amiga fwrite on`), joysticks and pads, and Bluetooth audio tested on the board (user,
-  2026-12-23). Floppy writes stay off by default (the disks are write-protected for the Amiga until `amiga fwrite on`).
+- Floppy writes into an ADF, joysticks and pads, and Bluetooth audio tested on the board (user, 2026-12-23). Floppy
+  writes are on by default since then.
 
 ## Tests
 

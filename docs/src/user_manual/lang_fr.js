@@ -520,7 +520,7 @@ module.exports = {
     ]],
     ["h2", "Disquettes et disque dur"],
     ["p", "**F12** ouvre la liste de fichiers dans le dossier `AMIGA`. **Entrée** sur un `.adf` met cette disquette dans le lecteur DF0 ; un autre `.adf` la remplace. Entrée sur un `.hdf` en fait le disque dur et redémarre l'Amiga. LAmiga démarre avec le lecteur de disquettes vide et le premier `.hdf` du dossier comme disque dur, si bien qu'un AmigaOS installé démarre tout seul. Une disquette dans DF0 démarre avant le disque dur."],
-    ["p", "AmigaOS (Workbench) s'achète aussi : installez AmigaOS 3.2 depuis ses images de disquette sur une image de disque dur, comme sur un vrai Amiga. Une image de disque dur vide se crée sur un PC, par exemple avec WinUAE (CD & Hard drives, Add Hardfile, Create hardfile). Dans cette version, les images de disquette sont protégées en écriture pour l'Amiga."],
+    ["p", "AmigaOS (Workbench) s'achète aussi : installez AmigaOS 3.2 depuis ses images de disquette sur une image de disque dur, comme sur un vrai Amiga. Une image de disque dur vide se crée sur un PC, par exemple avec WinUAE (CD & Hard drives, Add Hardfile, Create hardfile). L'Amiga écrit sur les images de disquette comme sur de vraies disquettes ; un fichier marqué en lecture seule reste protégé en écriture."],
     ["h2", "Touches, souris et joysticks"],
     ["table", ["Touche", "Ce qu'elle fait"], [
       ["Touches **Windows** (**Menu** = Amiga droite)", "Touche Amiga gauche / droite"],

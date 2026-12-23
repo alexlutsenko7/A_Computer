@@ -140,6 +140,8 @@
 #define CFG_CPU 0x07u
 #define CFG_MEM 0x33u
 #define CFG_FLP 0x04u
+/* floppy writes into the ADF files: on (tested on the board, 2026-12-23); "amiga fwrite off" protects every disk */
+#define CFG_FWRITE true
 /* the Kickstart's places in the Amiga's memory, the vector table */
 #define KICK_F8 0x00F80000u
 #define KICK_FC 0x00FC0000u
@@ -435,9 +437,9 @@ static uint32_t g_ui32_sent;
 static uint32_t g_ui32_written;
 /* written sectors refused (a checksum wrong) */
 static uint32_t g_ui32_wbad;
-/* floppy writes into the ADF files ("amiga fwrite on"): off until they are proven on the board (a damaged */
-/* written track once went into an Install disk); while off the Amiga sees every disk write-protected */
-static volatile bool g_b_fwrite;
+/* floppy writes into the ADF files (CFG_FWRITE, "amiga fwrite on|off"); while off the Amiga sees every disk */
+/* write-protected; a read-only file stays write-protected either way */
+static volatile bool g_b_fwrite = CFG_FWRITE;
 /* the console's request for the loader's task (the link is the loader task's): 0 none */
 static volatile int32_t g_i32_con_req;
 /* when the disks were told to Paula last (TIMER) */
@@ -2499,6 +2501,7 @@ void amiga_reset(void)
     g_ui32_cfg_cpu = CFG_CPU;
     g_ui32_cfg_mem = CFG_MEM;
     g_ui32_cfg_chip = CFG_CHIP;
+    g_b_fwrite = CFG_FWRITE;
     g_ac_kick_name[0] = 0;
     g_ac_hdf_name[0] = 0;
     g_s_hd.b_in = false;

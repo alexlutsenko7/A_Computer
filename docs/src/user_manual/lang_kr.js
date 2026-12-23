@@ -520,7 +520,7 @@ module.exports = {
     ]],
     ["h2", "플로피와 하드 디스크"],
     ["p", "**F12**는 `AMIGA` 폴더의 파일 목록을 엽니다. `.adf`에서 **Enter**를 누르면 그 플로피가 DF0 드라이브에 들어가고, 다른 `.adf`가 그것을 대신합니다. `.hdf`에서 Enter를 누르면 그것이 하드 디스크가 되고 Amiga가 다시 시작합니다. LAmiga는 플로피 드라이브가 빈 채로, 폴더의 첫 번째 `.hdf`를 하드 디스크로 삼아 시작하므로, 설치된 AmigaOS가 저절로 시작됩니다. DF0의 플로피가 하드 디스크보다 먼저 시작됩니다."],
-    ["p", "AmigaOS(Workbench)도 구입합니다: 실제 Amiga에서처럼 AmigaOS 3.2를 플로피 이미지에서 하드 디스크 이미지로 설치하십시오. 빈 하드 디스크 이미지는 PC에서 만듭니다. 예를 들어 WinUAE(CD & Hard drives, Add Hardfile, Create hardfile)로 만듭니다. 이 버전에서 플로피 이미지는 Amiga 쪽에서 쓰기 금지입니다."],
+    ["p", "AmigaOS(Workbench)도 구입합니다: 실제 Amiga에서처럼 AmigaOS 3.2를 플로피 이미지에서 하드 디스크 이미지로 설치하십시오. 빈 하드 디스크 이미지는 PC에서 만듭니다. 예를 들어 WinUAE(CD & Hard drives, Add Hardfile, Create hardfile)로 만듭니다. Amiga는 실제 플로피처럼 플로피 이미지에 씁니다. 읽기 전용으로 표시된 파일은 쓰기 금지로 남습니다."],
     ["h2", "키, 마우스와 조이스틱"],
     ["table", ["키", "기능"], [
       ["**Windows** 키(**Menu** = 오른쪽 Amiga)", "왼쪽 / 오른쪽 Amiga 키"],

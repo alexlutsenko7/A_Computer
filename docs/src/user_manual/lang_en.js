@@ -522,7 +522,7 @@ module.exports = {
     ]],
     ["h2", "Floppies and the hard disk"],
     ["p", "**F12** opens the file list in the folder `AMIGA`. **Enter** on an `.adf` puts that floppy into drive DF0; another `.adf` replaces it. Enter on an `.hdf` makes it the hard disk and starts the Amiga again. LAmiga starts with the floppy drive empty and the first `.hdf` of the folder as its hard disk, so an installed AmigaOS starts by itself. A floppy in DF0 starts before the hard disk."],
-    ["p", "AmigaOS (Workbench) is bought as well: install AmigaOS 3.2 from its floppy images onto a hard disk image, as on a real Amiga. An empty hard disk image is made on a PC, for example with WinUAE (CD & Hard drives, Add Hardfile, Create hardfile). In this version the floppy images are write-protected for the Amiga."],
+    ["p", "AmigaOS (Workbench) is bought as well: install AmigaOS 3.2 from its floppy images onto a hard disk image, as on a real Amiga. An empty hard disk image is made on a PC, for example with WinUAE (CD & Hard drives, Add Hardfile, Create hardfile). The Amiga writes to the floppy images as to real disks; a file marked read-only stays write-protected."],
     ["h2", "Keys, mouse and joysticks"],
     ["table", ["Key", "What it does"], [
       ["**Windows** keys (**Menu** = right Amiga)", "Left / right Amiga key"],

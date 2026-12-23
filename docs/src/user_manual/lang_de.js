@@ -520,7 +520,7 @@ module.exports = {
     ]],
     ["h2", "Disketten und Festplatte"],
     ["p", "**F12** öffnet die Dateiliste im Ordner `AMIGA`. **Enter** auf einer `.adf` legt diese Diskette in Laufwerk DF0; eine andere `.adf` ersetzt sie. Enter auf einer `.hdf` macht sie zur Festplatte und startet den Amiga neu. LAmiga startet mit leerem Diskettenlaufwerk und der ersten `.hdf` des Ordners als Festplatte, sodass ein installiertes AmigaOS von selbst startet. Eine Diskette in DF0 startet vor der Festplatte."],
-    ["p", "AmigaOS (Workbench) wird ebenfalls gekauft: Installieren Sie AmigaOS 3.2 von seinen Diskettenabbildern auf ein Festplattenabbild, wie auf einem echten Amiga. Ein leeres Festplattenabbild legen Sie auf einem PC an, zum Beispiel mit WinUAE (CD & Hard drives, Add Hardfile, Create hardfile). In dieser Version sind die Diskettenabbilder für den Amiga schreibgeschützt."],
+    ["p", "AmigaOS (Workbench) wird ebenfalls gekauft: Installieren Sie AmigaOS 3.2 von seinen Diskettenabbildern auf ein Festplattenabbild, wie auf einem echten Amiga. Ein leeres Festplattenabbild legen Sie auf einem PC an, zum Beispiel mit WinUAE (CD & Hard drives, Add Hardfile, Create hardfile). Der Amiga schreibt auf die Diskettenabbilder wie auf echte Disketten; eine als schreibgeschützt markierte Datei bleibt schreibgeschützt."],
     ["h2", "Tasten, Maus und Joysticks"],
     ["table", ["Taste", "Wirkung"], [
       ["**Windows**-Tasten (**Menü** = rechte Amiga)", "Linke / rechte Amiga-Taste"],

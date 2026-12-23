@@ -717,7 +717,10 @@ int main(int argc, char **argv)
     (void)fat_list(amiga_folder(), adf_cb, &ui32_clus);
     check(ui32_clus != 0, "TEST.ADF in AMIGA");
     i32_result = amiga_insert(0, ui32_clus, ADF_LEN, false, "TEST.ADF");
-    check(g_ui8_disks == DF0_IN, "floppy writes off by default: DF0 write-protected");
+    check(g_ui8_disks == (DF0_IN | DF0_WP), "floppy writes on by default: DF0 writable");
+    amiga_console("fwrite off");
+    i32_result = amiga_insert(0, ui32_clus, ADF_LEN, false, "TEST.ADF");
+    check(g_ui8_disks == DF0_IN, "fwrite off: DF0 write-protected");
     amiga_console("fwrite on");
     i32_result = amiga_insert(0, ui32_clus, ADF_LEN, false, "TEST.ADF");
     check(i32_result == AMIGA_OK, "insert");

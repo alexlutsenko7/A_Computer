@@ -86,7 +86,7 @@ full games).
 `src/amiga.cpp` (`../../LAmiga/10cl025/README.md`): the Kickstart from `AMIGA/KICK.ROM` into the core's memory
 (the user's bought copy: Hyperion's AmigaOS 3.2 / 3.1.4, Cloanto's Amiga Forever; or the free AROS ROM), the machine
 settings (AGA PAL, 68020 with turbo chip RAM, 2 MB chip + 24 MB fast RAM), floppy images (`.adf`, MFM tracks through
-Paula's SPI port; writes off until `amiga fwrite on`) and an IDE hard disk on an `.hdf` file (Gayle). Console:
+Paula's SPI port; writes on by default, `amiga fwrite off` protects the disks) and an IDE hard disk on an `.hdf` file (Gayle). Console:
 `amiga [reset|test|sum|watch|dbg|mem HH|cpu HH|chip HH|clear|ins NAME|kick NAME]`, `amiga eject`, `amiga hdf NAME`,
 `amiga mkhdf [MB]`, `amiga mkadf`, `amiga fwrite on|off`.
 

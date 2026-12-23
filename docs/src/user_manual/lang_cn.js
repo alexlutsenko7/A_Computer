@@ -520,7 +520,7 @@ module.exports = {
     ]],
     ["h2", "软盘和硬盘"],
     ["p", "**F12** 打开文件夹 `AMIGA` 中的文件列表。在 `.adf` 上按 **Enter** 把这张软盘放入驱动器 DF0；另一个 `.adf` 会替换它。在 `.hdf` 上按 Enter 把它设为硬盘并重新启动 Amiga。LAmiga 启动时软驱为空，并把文件夹中的第一个 `.hdf` 作为硬盘，因此已安装的 AmigaOS 会自行启动。DF0 中的软盘先于硬盘启动。"],
-    ["p", "AmigaOS（Workbench）同样需要购买：像在真正的 Amiga 上一样，从它的软盘映像把 AmigaOS 3.2 安装到硬盘映像上。空的硬盘映像在 PC 上制作，例如用 WinUAE（CD & Hard drives、Add Hardfile、Create hardfile）。在本版本中，软盘映像对 Amiga 是写保护的。"],
+    ["p", "AmigaOS（Workbench）同样需要购买：像在真正的 Amiga 上一样，从它的软盘映像把 AmigaOS 3.2 安装到硬盘映像上。空的硬盘映像在 PC 上制作，例如用 WinUAE（CD & Hard drives、Add Hardfile、Create hardfile）。Amiga 像对待真正的软盘一样写入软盘映像；标为只读的文件仍受写保护。"],
     ["h2", "按键、鼠标和摇杆"],
     ["table", ["按键", "作用"], [
       ["**Windows** 键（**Menu** = 右 Amiga）", "左 / 右 Amiga 键"],

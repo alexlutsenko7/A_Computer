@@ -2502,3 +2502,7 @@ be purchased. Also include note for Duke3d etc games that data file for it user 
   LNES / LMega and LNext, the LDuke simulation remark. README.md brought to the 10CL025 (intro, status of all eleven
   machines, hardware table, layout note, build and programming commands); machine READMEs, build guide and
   INSTALL/README.txt updated; documents and github/ rebuilt for the commit.
+- Then (user: "Sure, go ahead"): **LAmiga floppy writes on by default** (`CFG_FWRITE` in amiga.cpp, reset at every
+  start; `amiga fwrite off` protects every disk, a read-only file always). amiga_test.cpp checks the new default and
+  `fwrite off`; host tests PASS. Manual sentence (10 languages) and READMEs changed; firmware exported again
+  (INSTALL's LESP32.BIN); not uploaded to the board (the user's Bluetooth test).
