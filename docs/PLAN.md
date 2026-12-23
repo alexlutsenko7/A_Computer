@@ -2505,4 +2505,5 @@ be purchased. Also include note for Duke3d etc games that data file for it user 
 - Then (user: "Sure, go ahead"): **LAmiga floppy writes on by default** (`CFG_FWRITE` in amiga.cpp, reset at every
   start; `amiga fwrite off` protects every disk, a read-only file always). amiga_test.cpp checks the new default and
   `fwrite off`; host tests PASS. Manual sentence (10 languages) and READMEs changed; firmware exported again
-  (INSTALL's LESP32.BIN); not uploaded to the board (the user's Bluetooth test).
+  (INSTALL's LESP32.BIN) and uploaded to the board over COM12 (same bytes as LESP32.BIN).
+- Release committed and pushed by the user: 8346a3c (LAmiga added, all machines tested) and 4eeb531 (floppy writes on).
