@@ -20,6 +20,19 @@ greybox_tmp/
 *.PAK
 *.grp
 *.GRP
+# Amiga Kickstart ROMs, floppy and hard disk images (the user's own, bought): never in the repository
+*.adf
+*.ADF
+*.hdf
+*.HDF
+*.dms
+*.DMS
+*.lha
+*.LHA
+kick*.rom
+KICK*.ROM
+rom.key
+ROM.KEY
 # LNES test results, LMega simulation copies
 LNES/*/sim/t_*/
 LMega/*/sim/src_sim/

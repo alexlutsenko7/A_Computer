@@ -171,6 +171,20 @@ ${GCC%gcc.exe}g++.exe -O2 -Wall -Wextra -o $W/quake/quake_test.exe quake_test.cp
 echo "LQuake:"
 (cd $W/quake && ./quake_test.exe card.img > quake.log) || fail=1
 sed 's/^/  /' $W/quake/quake.log
+# LAmiga (amiga.cpp): Kickstart and floppy image from the card, through a model of the core's SPI ports (userio, Paula);
+# the tracks sent checked by an AmigaDOS decoder of its own (amiga_mfm.py), a written track checked on the card image
+rm -rf $W/amiga && mkdir -p $W/amiga
+python3 -I amiga_mfm.py gen $W/amiga
+head -c 901120 /dev/zero > $W/amiga/blank.adf
+python3 -I ../tools/mkimg.py $W/amiga/card.img $W/amiga/tree --fat 32 --mbr --spc 1 --mb 64 > /dev/null
+${GCC%gcc.exe}g++.exe -O2 -Wall -Wextra -o $W/amiga/amiga_test.exe amiga_test.cpp \
+    ../../../ESP32/v2/src/amiga.cpp ../../../ESP32/v2/src/fat.cpp ../../../ESP32/v2/src/util.cpp
+echo "LAmiga:"
+(cd $W/amiga && ./amiga_test.exe card.img ref.adf > amiga.log) || fail=1
+sed 's/^/  /' $W/amiga/amiga.log
+python3 -I amiga_mfm.py check $W/amiga | sed 's/^/  /'; [ ${PIPESTATUS[0]} -eq 0 ] || fail=1
+python3 -I ../tools/fatcheck.py $W/amiga/card.img /AMIGA/TEST.ADF $W/amiga/after.adf /AMIGA/TEST.HDF $W/amiga/after.hdf \
+    /AMIGA/HARDDISK.HDF $W/amiga/new.hdf /AMIGA/BLANK.ADF $W/amiga/blank.adf || fail=1
 # LNext's sector server (next.cpp): a model of the FPGA's SD card port and a card in memory
 rm -rf $W/next && mkdir -p $W/next/tree/ZXNEXT/machines/next
 # a card with the Next's files in the folder ZXNEXT (shown to the machine as its root directory)

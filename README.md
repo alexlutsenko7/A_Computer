@@ -8,21 +8,34 @@ for the newer machines and functions. Everything for it stays in this repository
 new functions and is not built or tested any more. The `<machine>/ep4_ce15/` folders also hold the sources that the
 10CL025 projects use, so they go on changing; a change there is tried on the 10CL025 only.
 
-Retro computers in an FPGA: an Intel/Altera Cyclone IV E (EP4CE15F23C8) on a QMTECH core board, with the RAM and
-ROMs in the board's SDRAM, VGA output, a USB keyboard and an ESP32 system controller (SD card loader, on-screen
-menus, Bluetooth audio). A machine menu at power-up chooses the machine:
+Retro computers in an FPGA: an Intel Cyclone 10 LP (10CL025) on a QMTECH core board, with the RAM and ROMs in the
+board's SDRAM, VGA output, a USB keyboard and an ESP32 system controller (SD card loader, on-screen menus, Bluetooth
+audio, Wi-Fi). A machine menu at power-up chooses the machine; the flash holds three machines at a time, installed
+from machine files on the SD card:
 
 - **LSpectrum**, a ZX Spectrum 128K with a built-in SD card tape loader that plays unmodified `.tap` / `.tzx` files,
   saves programs back to the card, and saves / loads `.z80` snapshots;
 - **L64**, a Commodore 64 (PAL) with a 1541 disk drive that reads and writes `.d64` images, `.prg` / `.t64`
   loading, C64 `.tap` tapes, turbo loading and `.a64` snapshots;
 - **LTari**, an Atari 800XL (**LTari 800**, 64 KB) or 130XE (**LTari 130**, 128 KB) with its own ANTIC, GTIA, POKEY
-  and PIA, an SD card disk drive (`.atr`), `.xex` / `.com` programs, cartridges (`.car`) and `.a8s` snapshots.
+  and PIA, an SD card disk drive (`.atr`), `.xex` / `.com` programs, cartridges (`.car`) and `.a8s` snapshots;
+- **LNES** (Nintendo Entertainment System), **LMega** (Sega Mega Drive), **LNext** (ZX Spectrum Next),
+  **LDoom**, **LQuake**, **LDuke** (Doom, Quake II and Duke Nukem 3D on computers of their own) and **LAmiga**
+  (Amiga 1200): see Features.
 
-Status (October 2026): the menu, LSpectrum, L64 and LTari work on hardware.
+Status (23 December 2026): the menu and all eleven machines work on the 10CL025 core board with I/O board
+revision 2 and the `ESP32/v2` firmware, tested on the board.
 
 **Licences, what is our own work, and the complete build guide (including the C64 ROM files you have to get
 yourself): [BUILDING_AND_LICENSES.md](BUILDING_AND_LICENSES.md).**
+
+**What you get yourself (none of it is in this repository):** games and other programs; the Commodore 64 ROMs
+(copyrighted: your own copies); the Spectrum Next distribution (free, from specnext.com); the game data of LDoom,
+LQuake and LDuke (only the shareware / demo files `DOOM1.WAD`, the Quake II demo's `pak0.pak` and the shareware
+`DUKE3D.GRP` may be passed on, the full games' files are your own bought copies); for LAmiga an **Amiga Kickstart
+ROM and AmigaOS, which are copyrighted and must be bought** (Hyperion Entertainment's AmigaOS 3.2 / 3.1.4, which
+come with the Kickstart ROM files, or Cloanto's Amiga Forever; or read from an Amiga you own). The free AROS ROM
+also starts LAmiga.
 
 ## Features
 
@@ -42,18 +55,18 @@ yourself): [BUILDING_AND_LICENSES.md](BUILDING_AND_LICENSES.md).**
   - pause, back one block, stop;
   - **snapshots**: F2 saves the whole machine as a `.z80` (version 3, 128K) at any moment; the browser loads
     `.z80` files (versions 1-3, 48K and 128K).
-- **Bluetooth audio**: the same ESP32-WROOM-32 (`ESP32/v2/`, Arduino) takes the sound as I2S and sends it to Bluetooth
+- **Bluetooth audio**: the same ESP32 (WROVER-E on I/O board revision 2; `ESP32/v2/`, Arduino) takes the sound as I2S and sends it to Bluetooth
   speakers / headphones (A2DP), including old PIN-only devices; F3 opens the on-screen Bluetooth menu.
 - **L64** (`L64/ep4_ce15/README.md`): VIC-II Kawari, T65 as 6510, the MiSTer SID 6581/8580 and CIAs, our bus, PLA
   and 1541 drive (T65, two VIAs, GCR on the fly from a track buffer the ESP32 fills from the `.d64`). The
   picture goes through a frame buffer in SDRAM: 800x600 at 60 Hz, or the C64's own 50 Hz (F8). Turbo loading (F6):
   CPU, CIAs and 1541 up to 4x while a motor runs. F2 snapshots (`.a64`). The C64 ROMs are not part of the project:
   the ESP32 installs your own ROM files from the SD card into the flash.
-- **LNES** (`LNES/ep4_ce15/README.md`, both core boards; **new, tested in simulation only**): the Nintendo Entertainment System
+- **LNES** (`LNES/ep4_ce15/README.md`, both core boards): the Nintendo Entertainment System
   (NTSC). Own picture processor, sound and cartridge logic (mappers 0, 1, 2, 3, 4, 7, 11, 66) written from the NESdev
   documentation, T65 as the 2A03's processor. Games (`.nes`) load from the SD card; battery RAM is kept as a `.SAV` file.
   The joystick gives the directions and one button, the other pad buttons are keys.
-- **LMega** (`LMega/10cl025/README.md`, Cyclone 10 LP 10CL025 board only; **new, tested in simulation only**): the Sega Mega
+- **LMega** (`LMega/10cl025/README.md`, Cyclone 10 LP 10CL025 board only): the Sega Mega
   Drive / Genesis from open cores (fx68k, jt12, jt89, the MiSTer Genesis video processor, T80) with our memory, video
   output (line doubler) and bus. Games (`.md`, `.gen`, `.bin`, `.smd`, up to 4 MB) load from the SD card. F8 steps through
   the video modes of a game made for 50 Hz.
@@ -71,7 +84,17 @@ yourself): [BUILDING_AND_LICENSES.md](BUILDING_AND_LICENSES.md).**
   source, `QUAKE2/`, unchanged, with a few files patched for the hardware) on a VexRiscv RV32IMF at 66 MHz with four
   drawing units in the FPGA (spans, surface blocks, models, z spans). The game data (`pak0.pak`) is yours: the demo's
   or the full game's. A loading bar shows the progress while a level loads.
-- **Machine menu** (`AMenu/ep4_ce15/`): the factory image at flash 0 starts a machine through the Cyclone IV remote update
+- **LDuke** (`LDuke/10cl025/README.md`, Cyclone 10 LP 10CL025 board only): Duke Nukem 3D (Chocolate Duke Nukem 3D,
+  `DUKE3D/`, unchanged, with a few files patched) on LQuake's computer with LDoom's OPL2 for the MIDI music and a
+  drawing unit for the Build engine's walls and floors. The game data (`DUKE3D.GRP` in the card's folder `DUKE3D`)
+  is yours: the shareware 1.3's or your own full game's.
+- **LAmiga** (`LAmiga/10cl025/README.md`, Cyclone 10 LP 10CL025 board only): an Amiga 1200 (AGA chipset, 68020,
+  2 MB chip RAM, 24 MB fast RAM) from Minimig-AGA in its MiST port with the TG68K CPU (`MINIMIG/`, unchanged).
+  The ESP32 loads the Kickstart from the card (`AMIGA/KICK.ROM`), serves floppy images (`.adf`) to the drive and a
+  hard disk image (`.hdf`) through the Gayle IDE port: AmigaOS 3.2 installs onto it and starts from the SD card.
+  PAL or NTSC, sound, the USB mouse (or a joystick as the mouse). **The Kickstart ROM and AmigaOS are not
+  included and must be bought** (Hyperion Entertainment, Cloanto's Amiga Forever); the free AROS ROM works too.
+- **Machine menu** (`AMenu/ep4_ce15/`, built for the 10CL025 in `AMenu/10cl025/`): the factory image at flash 0 starts a machine through the FPGA's remote update
   block; KEY1 in a machine returns to it.
 - **Fully constrained timing**: every clock and I/O constrained, timing met at all corners.
 
@@ -79,23 +102,24 @@ yourself): [BUILDING_AND_LICENSES.md](BUILDING_AND_LICENSES.md).**
 
 | Part | Notes |
 |---|---|
-| QMTECH Cyclone IV core board | EP4CE15F23C8N, 50 MHz oscillator, W9825G6KH-6 SDRAM (32 MB), W25Q64 configuration flash |
-| I/O board (own design, `Extra_PCB_CycloneIV/`) | 4-bit-per-colour VGA DAC, two Kempston DB9, 3.5 mm audio jack (AY + beeper, line level), USB keyboard module (UART, 3.3 V), microSD socket, sockets for the ESP32; wired to the core board's U8 |
-| I/O board revision 2 (own design, `Extra_PCB_CycloneIV_R2/`, ordered 2026-11-03) | as revision 1, with everything on the board: ESP32-WROVER-E module, CP2102N USB-C console / 5 V input, CH9350L with a USB-A keyboard socket, a second USB-A (5 V for a VGA2HDMI dongle); 4 layers; same J1 to the core board's U8 |
-| Pad board (own design, `Extra_PCB_Pads_U7/`, designed and ordered 2026-11-23, not built yet) | on the 10CL025 core board's second header (U7): two DB9 sockets for Sega Mega Drive pads (3 and 6 buttons) on 5 V, level shifters to the FPGA pins (74LVC245, 74HCT2G34), 84.1 x 19.5 mm; no FPGA logic for it yet |
-| ESP32-WROOM-32 dev board | system controller on the I/O board: SD card, tape loader, Bluetooth audio (`ESP32/v2/README.md`) |
+| QMTECH Cyclone 10 LP core board (supported) | 10CL025YU256I7G, 50 MHz oscillator, W9825G6KH-6 SDRAM (32 MB), W25Q64 configuration flash |
+| QMTECH Cyclone IV core board (no longer supported) | EP4CE15F23C8N, same SDRAM and flash; the first machines were built on it |
+| I/O board revision 1 (own design, `Extra_PCB_CycloneIV/`; no longer supported) | 4-bit-per-colour VGA DAC, two Kempston DB9, 3.5 mm audio jack (AY + beeper, line level), USB keyboard module (UART, 3.3 V), microSD socket, sockets for the ESP32; wired to the core board's U8 |
+| I/O board revision 2 (own design, `Extra_PCB_CycloneIV_R2/`; supported) | as revision 1, with everything on the board: ESP32-WROVER-E module, CP2102N USB-C console / 5 V input, CH9350L with a USB-A keyboard socket, a second USB-A (5 V for a VGA2HDMI dongle); 4 layers; same J1 to the core board's U8 |
+| Pad board (own design, `Extra_PCB_Pads_U7/`, optional) | on the 10CL025 core board's second header (U7): two DB9 sockets for Sega Mega Drive pads (3 and 6 buttons) on 5 V, level shifters to the FPGA pins (74LVC245, 74HCT2G34), 84.1 x 19.5 mm; read by LNES, LMega, LDoom, LQuake, LDuke and LAmiga |
+| ESP32 | system controller: the WROVER-E module on I/O board revision 2 (revision 1: an ESP32-WROOM-32 dev board on sockets): SD card, loaders, Bluetooth audio, Wi-Fi (`ESP32/v2/README.md`) |
 
 Pin assignments: `docs/BOARD_PINOUT.md`.
 
 ## Repository layout
 
-AMenu, LSpectrum, L64, LTari and DDR_TEST each hold one subfolder per core board: `ep4_ce15/` (QMTECH Cyclone IV EP4CE15: all sources, simulations and tools) and `10cl025/` (QMTECH Cyclone 10 LP 10CL025YU256: the Quartus project only, generated by `tools/mk_10cl025_qsf.py`; it uses the sources of `ep4_ce15/`). The 10CL025 builds meet timing but have **not been tried on hardware** yet. An `L.jic` or `LUPDATE.BIN` is for one board only: `AMenu/<board>/output_files/`.
+AMenu, LSpectrum, L64, LTari and DDR_TEST each hold one subfolder per core board: `ep4_ce15/` (QMTECH Cyclone IV EP4CE15: all sources, simulations and tools) and `10cl025/` (QMTECH Cyclone 10 LP 10CL025YU256: the Quartus project only, generated by `tools/mk_10cl025_qsf.py`; it uses the sources of `ep4_ce15/`). The 10CL025 builds are the supported ones, tested on the board; the EP4CE15 builds are kept as last built. An `L.jic` or `LUPDATE.BIN` is for one board only: `AMenu/<board>/output_files/`.
 
 | Folder | Contents |
 |---|---|
 | `AMenu/ep4_ce15/` | machine menu shown at power-up (factory image); `L.cof` -> `output_files/L.jic`, the ready-to-program image with all machines |
 | `LSpectrum/ep4_ce15/` | **The Spectrum**: Quartus project, `rtl/` (Verilog), `sim/` (Questa testbenches) |
-| `ESP32/` | **the ESP32 firmware**, the same for all machines and both FPGA boards (loader + Bluetooth): `v1/` for I/O board revision 1 (in use), `v2/` for revision 2; each an Arduino sketch (`v1.ino` / `v2.ino`) with its sources in `src/` |
+| `ESP32/` | **the ESP32 firmware**, the same for all machines and both FPGA boards (loader + Bluetooth): `v2/` for I/O board revision 2 (supported), `v1/` for revision 1 (frozen); each an Arduino sketch (`v1.ino` / `v2.ino`) with its sources in `src/` |
 | `ESP32_test/` | tests of the firmware: `v1/`, `v2/` with the PC tests (`test/`) and their tools (`tools/`); `v1/` also holds the hardware test sketches `ESPLinkTest/` (SPI link) and `Test_wires/` (ESP32 <-> FPGA wiring) |
 | `L64/ep4_ce15/` | **The Commodore 64**: Quartus project, `rtl/` (our bus, 1541, video; Kawari VIC-II, SID, CIA, VIA), `sim/`, `tools/` (ROM image, test disk) |
 | `LNES/ep4_ce15/` | **The NES**: Quartus project, `rtl/` (own PPU, APU, mappers, frame buffer), `sim/`, `tools/` (sound tables, palette); `LNES/10cl025/` the project for the other board |
@@ -105,7 +129,10 @@ AMenu, LSpectrum, L64, LTari and DDR_TEST each hold one subfolder per core board
 | `ZXNEXT/` | the Spectrum Next core (MiSTer port) and the MiSTer SD card of logic, unchanged (`ZXNEXT/SOURCE.md`) |
 | `LDoom/10cl025/` | **Doom** (10CL025 only): Quartus project, `rtl/` (the computer around VexRiscv), `sw/` (boot ROM, Doom's system layer), `sim/` (instruction set simulator, Questa) |
 | `LQuake/10cl025/` | **Quake II** (10CL025 only): Quartus project, `rtl/` (the computer and the four drawing units), `sw/` (boot ROM, the port, `patched/` Quake II files), `sim/` |
-| `DOOM/`, `QUAKE2/` | id Software's Doom (linuxdoom-1.10) and Quake II (3.19) sources, unchanged (`SOURCE.md` in each); no game data |
+| `LDuke/10cl025/` | **Duke Nukem 3D** (10CL025 only): Quartus project, `rtl/` (LQuake's computer, the OPL2, the drawing unit), `sw/` (the platform layer, `patched/` game files), `sim/` |
+| `LAmiga/10cl025/` | **The Amiga 1200** (10CL025 only): Quartus project, `rtl/` (board top level, the ESP32's way into the core, keyboard / mouse, video with the OSD), `sim/`, `tools/` |
+| `DOOM/`, `QUAKE2/`, `DUKE3D/` | id Software's Doom (linuxdoom-1.10), Quake II (3.19) and Chocolate Duke Nukem 3D sources, unchanged (`SOURCE.md` in each); no game data |
+| `MINIMIG/` | Minimig-AGA (MiST port) and the TG68K CPU, unchanged (`MINIMIG/SOURCE.md`); no Kickstart |
 | `VEXRISCV/`, `JTOPL/` | the VexRiscv CPUs (generated Verilog) and the jtopl2 OPL2 core, unchanged (`SOURCE.md` in each) |
 | `T65/` | 6502 core (VHDL), from the MiSTer C64 core, unchanged (`T65/SOURCE.md`) |
 | `tests/` | FPGA test projects: `Test_wires/fpga/` (ESP32 <-> FPGA wiring, FPGA side; the sketch is `ESP32_test/v1/Test_wires/`), `t80_fmax/`, `jtag_rig/` (testing a core board without its I/O board: keys, status and the video picture over JTAG) |
@@ -125,26 +152,21 @@ Tools: Quartus Prime 25.1std Lite (Windows) for the FPGA; Arduino (core esp32 3.
 paths are at the top of each script.
 
 ```
-cd LSpectrum/ep4_ce15
-quartus_sh --flow compile LSpectrum              # -> output_files/LSpectrum.sof
-cd ../L64
-quartus_sh --flow compile L64                # -> output_files/L64.sof
-cd ../AMenu
-quartus_sh --flow compile AMenu                  # machine menu
-quartus_cpf -c L.cof                      # -> output_files/L.jic (menu + machines + ROMs)
-cd ../..
-arduino-cli compile -b esp32:esp32:esp32 -u -p COM10 ESP32/v1    # ESP32 firmware (loader + Bluetooth), I/O board revision 1
+cd AMenu/10cl025     && quartus_sh --flow compile AMenu          # machine menu (each machine the same way in <Machine>/10cl025)
+cd LSpectrum/10cl025 && quartus_sh --flow compile LSpectrum      # -> output_files/LSpectrum.sof
+cd AMenu/10cl025     && python3 ../ep4_ce15/tools/mk_flash.py   # -> output_files/L.jic, output_files/machines/*.LMC
+arduino-cli compile -b esp32:esp32:esp32:PSRAM=enabled,FlashSize=16M,PartitionScheme=app3M_fat9M_16MB -u -p COMn ESP32/v2
 ```
 
 Flash layout: the menu at 0, then three machines of 2 MB each (bitstream at 0x100000 / 0x300000 / 0x500000, the
 machine's ROM area 1 MB above it). `L.jic` holds LSpectrum, L64 and LTari 800; every machine, LTari 130 too, is also a
 machine file that the menu installs from the SD card's `MACHINES` folder into any of the three positions (F12). The C64
 ROMs are written by the ESP32 into L64's ROM area; ROMs are copied into SDRAM at every reset.
-A change in `ESP32/v2/` needs only the ESP32 flashed again; a change in `LSpectrum/ep4_ce15/rtl/` a new compile.
+A change in `ESP32/v2/` needs only the ESP32 flashed again (or `LESP32.BIN` on the card); a change in a machine's `rtl/` a new compile and its machine file.
 
 ## Programming
 
-Quartus Programmer, JTAG, add `AMenu/ep4_ce15/output_files/L.jic`, tick Program/Configure, program, then
+Quartus Programmer, JTAG, add `AMenu/10cl025/output_files/L.jic`, tick Program/Configure, program, then
 power-cycle the board. After that, `.sof` loads over JTAG are enough during development (the ROMs stay in the flash).
 
 ## Using it
@@ -228,9 +250,12 @@ The project's own files are under the MIT licence (`LICENSE`). Third-party parts
 | `ZXNEXT/rtl/` (ZX Spectrum Next core: Alvin Albrecht, Victor Trucco, Fabio Belavenuto; MiSTer port Alexey Melnikov), `LNext/10cl025/rtl/next_sdram.v` (after the port's SDRAM controller) | **GPL-3** (the controller: GPL-2 or later) |
 | `ZXNEXT/sys/sd_card.sv` (Till Harbaum, Sorgelig) | LGPL-3 |
 | `DOOM/` (Doom, id Software), `QUAKE2/` (Quake II, id Software) and `LQuake/10cl025/sw/patched/` (changed Quake II files) | **GPL-2** (Quake II: GPL-2 or later): the LDoom and LQuake programs (`ldoom_rom.hex`, `lquake_rom.hex`) are GPL-2 works |
+| `DUKE3D/` (Chocolate Duke Nukem 3D: 3D Realms, Apogee Software, Fabien Sanglard and contributors) and `LDuke/10cl025/sw/patched/` | **GPL-2 or later**; the Build engine files: Ken Silverman's Build licence (`DUKE3D/BUILDLIC.TXT`: free of charge, no commercial use) |
+| `MINIMIG/` (Minimig-AGA, MiST port: Dennis van Weeren, Rok Krajnc and others) | **GPL-3 or later**; `MINIMIG/rtl/tg68k/` (TG68K, Tobias Gubener) LGPL-3 |
 | `VEXRISCV/` (VexRiscv, Spinal HDL contributors) | MIT (`VEXRISCV/LICENSE`) |
 | `JTOPL/` (jtopl2 OPL2 core, Jose Tejada) | **GPL-3** |
-| Doom WAD files, Quake II pak files (game data) | **not included**: the shareware `DOOM1.WAD` and the Quake II demo's `pak0.pak` are free to share unchanged; the full games are yours |
+| Doom WAD files, Quake II pak files, Duke Nukem 3D GRP files (game data) | **not included**: the shareware `DOOM1.WAD`, the Quake II demo's `pak0.pak` and the shareware `DUKE3D.GRP` are free to share unchanged; the full games' files you get yourself (your own bought copies) |
+| Amiga Kickstart ROM, AmigaOS / Workbench | **not included**: copyrighted, to be bought (Hyperion Entertainment, Cloanto's Amiga Forever) or read from your own Amiga; put on the SD card as `AMIGA/KICK.ROM` |
 | Spectrum Next firmware, ROMs and NextZXOS (`TBBLUE.FW`, `machines/`, `nextzxos/`) | **not included**: get the distribution from specnext.com and copy it to the SD card |
 | `ESP32/v2/` uses ESP32-A2DP (Phil Schatzmann) | Apache-2.0 (library, not included) |
 | ROM images in `LSpectrum/ep4_ce15/roms48k.hex` and `LSpectrum/ep4_ce15/sim/roms.mem` | ZX Spectrum 128 ROMs (c) Amstrad, distributed for emulator use with permission, copyright messages unchanged. Retroleum's DiagROM is not included (its licence is not known): the published image has a copy of the 48K BASIC ROM in that slot; `LSpectrum/ep4_ce15/tools/mk_roms48k.py` builds the image with your own copy |
@@ -238,7 +263,7 @@ The project's own files are under the MIT licence (`LICENSE`). Third-party parts
 | Commodore 64 / 1541 ROMs | **not included**: copyrighted; bring your own (`L64/ep4_ce15/README.md`) |
 | `Extra_PCB_CycloneIV/Extra_PCB_CycloneIV.pretty/` and `Extra_PCB_CycloneIV_R2/Extra_PCB_CycloneIV_R2.pretty/`: footprints adapted from the KiCad libraries (D-Sub 15 HD, pin headers); revision 2's ESP32-WROVER-E footprint is own work from Espressif's land pattern | CC-BY-SA 4.0 with the KiCad library exception (designs made with them, the board files and Gerbers included, are not bound by it); the rest of the boards is MIT |
 
-Because of the GPL-3 parts, the LSpectrum, L64, LMega, LNext and LDoom bitstreams (and `L.jic`, and their machine files) are GPL-3 works;
-the LDoom and LQuake programs (in their machine files) are GPL-2 works. Details, the
+Because of the GPL-3 parts, the LSpectrum, L64, LMega, LNext, LDoom, LDuke and LAmiga bitstreams (and `L.jic`, and their machine files) are GPL-3 works;
+the LDoom, LQuake and LDuke programs (in their machine files) are GPL-2 works (LDuke's with the Build engine under Ken Silverman's licence). Details, the
 notices the BSD-style cores require, and what was changed in external code: [BUILDING_AND_LICENSES.md](BUILDING_AND_LICENSES.md);
 how much of each part is used: `docs/L_Third_Party.docx`.

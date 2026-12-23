@@ -3,11 +3,11 @@
 
 INSTALL = dict(
     title='L — Guia de instalação',
-    subtitle='Instalar e atualizar as máquinas da placa L a partir de um cartão SD: ZX Spectrum 128K, Commodore 64, Atari 800XL / 130XE, Nintendo Entertainment System, Sega Mega Drive, ZX Spectrum Next, Doom e Quake II. Edição de 9 de dezembro de 2026.',
+    subtitle='Instalar e atualizar as máquinas da placa L a partir de um cartão SD: ZX Spectrum 128K, Commodore 64, Atari 800XL / 130XE, Nintendo Entertainment System, Sega Mega Drive, ZX Spectrum Next, Amiga 1200, Doom, Quake II e Duke Nukem 3D. Edição de 23 de dezembro de 2026.',
     blocks=[
         ('h1', '1. O que está nesta pasta'),
         ('table', ['Ficheiro', 'O que é'], [
-            ['`MACHINES`', 'As máquinas, um ficheiro cada (`.LMC`): LSpectrum, L64, LTari 800, LTari 130, LNES, LMega, LNext, LDoom, LQuake. Copie a pasta inteira para o cartão SD.'],
+            ['`MACHINES`', 'As máquinas, um ficheiro cada (`.LMC`): LSpectrum, L64, LTari 800, LTari 130, LNES, LMega, LNext, LDoom, LQuake, LDuke, LAmiga. Copie a pasta inteira para o cartão SD.'],
             ['`ESP32_UPDATE`', 'O firmware do ESP32, `LESP32.BIN`: pasta `v1` para a primeira placa de E/S, `v2` para a segunda.'],
             ['`MENU_UPDATE`', 'O próprio menu de máquinas: `LUPDATE.BIN` na pasta `10cl025`.'],
             ['`EN`, `SP`, `PT`, `DE`, `FR`, `UA`, `RU`, `CN`, `KR`, `JP`', 'Este guia e o manual do utilizador em dez línguas.'],
@@ -33,7 +33,8 @@ INSTALL = dict(
             ['falta a corrente durante a instalação', 'Essa posição mostra **(empty)**. Instale a máquina de novo. O menu e as outras duas posições não são tocados.'],
             ['o LNES ou o LMega arranca mas não mostra a lista de jogos', 'O ESP32 precisa do firmware mais recente: secção 4.'],
             ['o LNext não arranca', 'Os seus ficheiros têm de estar na pasta `ZXNEXT` do cartão (secção 5), e o ESP32 precisa do firmware mais recente (secção 4).'],
-            ['o LDoom ou o LQuake não mostra ficheiros ou para logo', 'Precisam do firmware do ESP32 da segunda placa de E/S (secção 4) e dos seus ficheiros de jogo no cartão (secção 5).'],
+            ['o LDoom, o LQuake ou o LDuke não mostra ficheiros ou para logo', 'Precisam do firmware do ESP32 da segunda placa de E/S (secção 4) e dos seus ficheiros de jogo no cartão (secção 5).'],
+            ['o LAmiga diz **No Kickstart in AMIGA**', 'Copie a sua ROM Kickstart para a pasta `AMIGA` com o nome `KICK.ROM` (secção 5).'],
         ], [40, 60]),
         ('note', 'Instalar uma máquina nunca altera os ficheiros do cartão SD. Instalar o L64 de novo mantém as ROM do C64 que lá pôs (secção 5).'),
         ('h1', '4. Atualizar'),
@@ -43,7 +44,7 @@ INSTALL = dict(
             'Tire `LESP32.BIN` de `ESP32_UPDATE/v1` (primeira placa de E/S: o ESP32 é uma pequena placa de encaixe) ou de `ESP32_UPDATE/v2` (segunda placa de E/S: conector USB-C na placa).',
             'Copie-o para a pasta raiz do cartão SD, ponha o cartão e ligue. A atualização corre sozinha.',
         ]),
-        ('p', 'O LNES, o LMega, o LNext, o LDoom e o LQuake precisam deste firmware: faça-o antes de os instalar. O LDoom e o LQuake só funcionam com a segunda placa de E/S (`v2`).'),
+        ('p', 'O LNES, o LMega, o LNext, o LDoom, o LQuake, o LDuke e o LAmiga precisam deste firmware: faça-o antes de os instalar. O LDoom, o LQuake, o LDuke e o LAmiga só funcionam com a segunda placa de E/S (`v2`).'),
         ('h2', 'O menu de máquinas'),
         ('ol', [
             'Tire `LUPDATE.BIN` de `MENU_UPDATE/10cl025`.',
@@ -72,8 +73,10 @@ INSTALL = dict(
             ['LNext', '**Os ficheiros do Spectrum Next, uma vez** (abaixo)', 'Tudo o que um Spectrum Next corre, a partir da pasta `ZXNEXT`'],
             ['LDoom', 'Nada', 'Os ficheiros `.wad` do Doom, em qualquer lugar do cartão'],
             ['LQuake', '**Os ficheiros do Quake II, uma vez** (abaixo)', 'O Quake II, a partir da pasta `QUAKE2`'],
+            ['LDuke', '**O ficheiro do jogo `DUKE3D.GRP`, uma vez** (abaixo)', 'Duke Nukem 3D, a partir da pasta `DUKE3D`'],
+            ['LAmiga', '**Uma ROM Kickstart, comprada, uma vez** (abaixo)', '.adf, .hdf: AmigaOS, jogos, programas'],
         ], [22, 38, 40]),
-        ('p', 'Também não estão incluídos os dados de jogo do **Doom** e do **Quake II**: veja abaixo.'),
+        ('p', 'Também não estão incluídos os dados de jogo do **Doom**, do **Quake II** e do **Duke Nukem 3D** (só se podem passar a outros os ficheiros shareware e de demonstração; os dos jogos completos compra-os você) nem a **ROM Kickstart** e o **AmigaOS** do Amiga, que têm direitos de autor e **têm de ser comprados**. Veja abaixo.'),
         ('h2', 'As ROM do Commodore 64 (uma vez)'),
         ('p', 'Os programas internos do C64 têm direitos de autor e não fazem parte do L. Use cópias a que tenha direito: lidas de um C64 e de uma 1541 seus, ou licenciadas.'),
         ('ol', [
@@ -89,14 +92,22 @@ INSTALL = dict(
             'Instale o **LNext** com F12 no menu de máquinas (secção 3) e inicie-o.',
             'No primeiro arranque o Next testa a imagem e pergunta pelas suas definições; guarda-as no cartão. Depois o NextZXOS mostra o seu menu.',
         ]),
-        ('h2', 'Doom e Quake II (dados de jogo)'),
+        ('h2', 'Doom, Quake II e Duke Nukem 3D (dados de jogo)'),
         ('p', '**LDoom**: copie os ficheiros WAD do Doom para qualquer lugar do cartão: `DOOM1.WAD` (a versão shareware, de distribuição livre) ou os seus próprios `DOOM.WAD`, `DOOM2.WAD`, etc. O **LQuake** precisa da pasta `QUAKE2`:'),
         ('ol', [
             'No cartão SD crie a pasta `QUAKE2` e dentro dela a pasta `baseq2`.',
             'Copie `pak0.pak` para `QUAKE2/baseq2`: o da demo, ou `pak0.pak`, `pak1.pak` e `pak2.pak` do seu jogo completo (da pasta `baseq2` do jogo instalado).',
             'Crie estas pastas vazias, porque o jogo não consegue criar pastas: `QUAKE2/baseq2/save/current`, `QUAKE2/baseq2/save/save0` a `save14` e `QUAKE2/baseq2/scrnshot`.',
         ]),
-        ('pre', 'Cartão SD (exemplo)\n  MACHINES/    os ficheiros de máquina (.LMC)\n  ROMS/C64/    os quatro ficheiros ROM do C64\n  Spectrum/    .tap .tzx .z80\n  C64/         .d64 .prg .t64 .tap .a64\n  Atari/       .atr .xex .car .a8s\n  NES/         .nes\n  MegaDrive/   .md .gen .bin .smd\n  ZXNEXT/      os ficheiros do Spectrum Next\n  Doom/        .wad\n  QUAKE2/      os ficheiros do Quake II'),
+        ('p', 'O LDuke joga o Duke Nukem 3D da 3D Realms num computador próprio, com uma unidade de desenho na FPGA para as paredes e os chãos do jogo e um chip de som FM para a sua música. **Os dados do jogo não fazem parte do L: obtém-nos você.** São o ficheiro `DUKE3D.GRP`. O da versão shareware pode ser passado a outros sem alterações; o do jogo completo (versão 1.3D ou Atomic Edition) tem de ser a sua própria cópia comprada (por exemplo na GOG ou na Steam). No cartão SD crie a pasta `DUKE3D` e copie para ela `DUKE3D.GRP`.'),
+        ('h2', 'A ROM Kickstart (uma vez): tem de ser comprada'),
+        ('p', 'A ROM Kickstart do Amiga e o AmigaOS têm direitos de autor e **não fazem parte do L: tem de os comprar**. São vendidos pela Hyperion Entertainment (AmigaOS 3.2 ou 3.1.4, que trazem os ficheiros da ROM Kickstart do A1200) e pela Cloanto (Amiga Forever). Também pode usar uma Kickstart lida de um Amiga seu. A ROM livre AROS também arranca a máquina, mas corre menos programas.'),
+        ('ol', [
+            'No cartão SD crie a pasta `AMIGA` e copie para ela a ROM Kickstart com o nome `KICK.ROM` (256 KB, 512 KB ou 1 MB). Uma ROM do Amiga Forever precisa do seu ficheiro `rom.key` ao lado.',
+            'Copie as suas imagens de disquete (`.adf`) e, se tiver, uma imagem de disco rígido (`.hdf`) para a pasta `AMIGA`.',
+            'Instale o **LAmiga** com F12 no menu de máquinas (secção 3) e inicie-o. A Kickstart carrega num instante. Sem disquete nem disco rígido, o Amiga mostra a sua imagem a pedir um disco.',
+        ]),
+        ('pre', 'Cartão SD (exemplo)\n  MACHINES/    os ficheiros de máquina (.LMC)\n  ROMS/C64/    os quatro ficheiros ROM do C64\n  Spectrum/    .tap .tzx .z80\n  C64/         .d64 .prg .t64 .tap .a64\n  Atari/       .atr .xex .car .a8s\n  NES/         .nes\n  MegaDrive/   .md .gen .bin .smd\n  ZXNEXT/      os ficheiros do Spectrum Next\n  Doom/        .wad\n  QUAKE2/      os ficheiros do Quake II\n  DUKE3D/      DUKE3D.GRP\n  AMIGA/       KICK.ROM  .adf  .hdf'),
         ('p', 'As pastas podem ter qualquer nome e estar umas dentro das outras. Uma pasta mostra até 320 entradas na lista de ficheiros (4096 na segunda placa de E/S), por isso organize uma coleção grande em subpastas.'),
         ('h1', '6. Verificação rápida'),
         ('table', ['Faça isto', 'Deverá ver'], [
@@ -109,6 +120,8 @@ INSTALL = dict(
             ['**F8** numa máquina', 'A imagem alterna entre 60 Hz e 50 Hz'],
             ['Arrancar o **LDoom**', 'Abre-se a lista de ficheiros WAD'],
             ['Arrancar o **LQuake**', 'O menu principal do Quake II'],
+            ['Arrancar o **LDuke**', 'A introdução do Duke Nukem 3D'],
+            ['Arrancar o **LAmiga**', 'A Kickstart carrega; o AmigaOS arranca a partir da imagem de disco rígido'],
         ], [45, 55]),
         ('p', 'Tudo o resto — teclas, menus, joysticks, carregar e gravar — está descrito no **Manual do utilizador** na mesma pasta.'),
     ])

@@ -55,6 +55,10 @@ const LE = {
   nes: 6852, t65n: 1045,
   mega: 17569, fx68k: 5153, jt12: 2468, jt89: 318, vdp: 3001, t80m: 2528,
   next: 18826, zxnext: 15017, sdcard: 408,
+  doom: 9575, vexd: 2922, opld: 1298,
+  quake: 22134, vexq: 6982,
+  duke: 17390, vexk: 7082, oplk: 1290,
+  amiga: 23068, minimig: 11182, tg68k: 7084,
 };
 const pct = (a, t) => Math.round(100 * a / t) + " %";
 const n = v => v.toLocaleString("en-US");
@@ -63,9 +67,9 @@ const C = [];
 // ---------------------------------------------------------------- title
 C.push(new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: "L", bold: true, size: 52, font: FONT, color: "1F3864" })] }));
 C.push(new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: "Third-party cores, libraries and data: origin, licence, how much is used", size: 28, font: FONT, color: "2F5496" })] }));
-C.push(new Paragraph({ spacing: { after: 240 }, children: [new TextRun({ text: "State of 21 November 2026: machine menu (AMenu), LSpectrum (ZX Spectrum 128K), L64 (Commodore 64), LTari (Atari 800XL / 130XE), LNES (Nintendo Entertainment System), LMega (Sega Mega Drive), LNext (ZX Spectrum Next), ESP32 system controller", size: 20, font: FONT, color: "595959" })] }));
+C.push(new Paragraph({ spacing: { after: 240 }, children: [new TextRun({ text: "State of 23 December 2026: machine menu (AMenu), LSpectrum (ZX Spectrum 128K), L64 (Commodore 64), LTari (Atari 800XL / 130XE), LNES (Nintendo Entertainment System), LMega (Sega Mega Drive), LNext (ZX Spectrum Next), LDoom, LQuake, LDuke, LAmiga (Amiga 1200), ESP32 system controller", size: 20, font: FONT, color: "595959" })] }));
 
-C.push(p("The project's own files are under the MIT licence. This document lists everything in it that comes from elsewhere. **Lines** are the source lines of the files a build compiles (comments included). **LEs** are the logic elements the Quartus fitter reports for that part in the builds of 16 to 20 November 2026, against the whole design (EP4CE15 builds; LMega and LNext exist for the 10CL025 only). The project's own HDL is about **31,000 lines** in 67 files (FPGA, all seven machines and the menu), and its own ESP32 firmware about **24,100 lines** in 46 files (one of its two versions, `ESP32/v2`). The same list in short form is `IP_BLOCKS.txt` in the repository root."));
+C.push(p("The project's own files are under the MIT licence. This document lists everything in it that comes from elsewhere. **Lines** are the source lines of the files a build compiles (comments included). **LEs** are the logic elements the Quartus fitter reports for that part in the builds of 16 to 20 November 2026, against the whole design (EP4CE15 builds; LMega, LNext, LDoom, LQuake, LDuke and LAmiga exist for the 10CL025 only, and their numbers are from their 10CL025 builds of December 2026). The project's own HDL is about **31,000 lines** in 67 files (FPGA, all seven machines and the menu), and its own ESP32 firmware about **24,100 lines** in 46 files (one of its two versions, `ESP32/v2`). The same list in short form is `IP_BLOCKS.txt` in the repository root."));
 
 // ---------------------------------------------------------------- 1 summary
 C.push(h1("1. Summary"));
@@ -82,6 +86,14 @@ C.push(table([1700, 1500, 2000, 1560, 1300, 1300], ["Part", "Used in", "Licence"
   ["**Mega Drive VDP** (MiSTer Genesis core)", "LMega: video chip", "BSD-style", "4,148 (3 files)", "no", `${n(LE.vdp)} (${pct(LE.vdp, LE.mega)})`],
   ["**ZX Spectrum Next core** (MiSTer port)", "LNext: the whole machine", "**GPL-3**", "22,751 (41 of 58 files)", "no; 2 files rebuilt from the unchanged ones", `${n(LE.zxnext)} (${pct(LE.zxnext, LE.next)})`],
   ["**SD card of logic** (`sd_card.sv`)", "LNext: the Next's card port", "LGPL-3", "463 (1 file)", "no", `${n(LE.sdcard)} (${pct(LE.sdcard, LE.next)})`],
+  ["**VexRiscv** RV32IM", "LDoom: the CPU", "MIT", "6,317 (1 generated file)", "no", `${n(LE.vexd)} (${pct(LE.vexd, LE.doom)})`],
+  ["**VexRiscv** RV32IMF", "LQuake, LDuke: the CPU", "MIT", "16,392 (1 generated file)", "no (generated with our options)", `${n(LE.vexq)} (${pct(LE.vexq, LE.quake)}) / ${n(LE.vexk)} (${pct(LE.vexk, LE.duke)})`],
+  ["**jtopl2** OPL2", "LDoom, LDuke: music", "**GPL-3**", "3,590 (31 files)", "no", `${n(LE.opld)} (${pct(LE.opld, LE.doom)}) / ${n(LE.oplk)} (${pct(LE.oplk, LE.duke)})`],
+  ["**Minimig-AGA** (MiST port)", "LAmiga: the Amiga 1200's chipset", "**GPL-3+**", "18,992 (68 files)", "no", `${n(LE.minimig)} (${pct(LE.minimig, LE.amiga)})`],
+  ["**TG68K** 68020 CPU", "LAmiga: the CPU", "LGPL-3", "6,135 (4 files)", "no", `${n(LE.tg68k)} (${pct(LE.tg68k, LE.amiga)})`],
+  ["**Doom** (linuxdoom-1.10)", "LDoom: the program", "**GPL-2**", "the game's source", "system layer replaced", "-"],
+  ["**Quake II** 3.19", "LQuake: the program", "**GPL-2+**", "the game's source", "six files as changed copies", "-"],
+  ["**Chocolate Duke Nukem 3D**", "LDuke: the program", "**GPL-2+**; Build engine: Ken Silverman's licence", "the game's source", "five files as changed copies", "-"],
   ["**VIC-II Kawari**", "L64: video chip", "**GPL-3**", "6,876 (18 files)", "small, marked", `${n(LE.kawari)} (${pct(LE.kawari, LE.adore)})`],
   ["**SID** 6581/8580", "L64: sound", "CERN-OHL-S v2 + GPL-2+", "2,416 (6 files)", "no", `${n(LE.sid)} (${pct(LE.sid, LE.adore)})`],
   ["**CIA** 6526 (`mos6526.v`)", "L64: 2 CIAs", "GPL-2+ (MiSTer core)", "537 (1 file)", "2 small, marked", `${n(LE.cia)} (${pct(LE.cia, LE.adore)}), 2 copies`],
@@ -94,6 +106,8 @@ C.push(table([1700, 1500, 2000, 1560, 1300, 1300], ["Part", "Used in", "Licence"
   ["DiagROM 1.59", "LSpectrum (F1)", "see 4.2", "16 KB", "no", "-"],
   ["Commodore 64 + 1541 ROMs", "L64", "Commodore copyright", "**not included**", "-", "-"],
   ["Spectrum Next distribution (`TBBLUE.FW`, ROMs, NextZXOS)", "LNext", "its authors'", "**not included**", "-", "-"],
+  ["Game data: Doom WAD, Quake II pak, `DUKE3D.GRP`", "LDoom, LQuake, LDuke", "id Software / 3D Realms", "**not included**: the user's own", "-", "-"],
+  ["Amiga Kickstart ROM, AmigaOS", "LAmiga", "Cloanto / Hyperion copyright", "**not included**: bought by the user", "-", "-"],
   ["AltirraOS 3.11 + Altirra BASIC 1.59", "LTari", "free (all-permissive notice)", "16 KB + 8 KB", "no", "-"],
 ]));
 C.push(gap());
@@ -172,7 +186,24 @@ C.push(b("**Origin:** MiSTer framework, `sys/sd_card.sv` of the same repository 
 C.push(b("**Licence:** LGPL-3."));
 C.push(b("**Used:** 1 file, 463 lines, unchanged: the card the Next's SPI port talks to. The real card is on the ESP32, which moves the sectors (`LNext/10cl025/rtl/next_sd.v`, `ESP32/vN/src/next.cpp`: ours)."));
 
-C.push(h2("2.13 Intel FPGA IP"));
+C.push(h2("2.13 VexRiscv (RISC-V CPU), LDoom, LQuake and LDuke"));
+C.push(b("**Origin:** VexRiscv by Charles Papon and the Spinal HDL contributors. LDoom's RV32IM `VexRiscv.v` from litex-hub/pythondata-cpu-vexriscv, commit `642ecfe`; LQuake's and LDuke's RV32IMF with its floating point unit (`VexRiscvLQ.v`) generated from VexRiscv commit `baf7dc8` with our options (`VEXRISCV/GenLQuake.scala`). `VEXRISCV/SOURCE.md`."));
+C.push(b("**Licence:** MIT (`VEXRISCV/LICENSE`)."));
+C.push(b("**Used:** one generated Verilog file per CPU, unchanged."));
+C.push(h2("2.14 jtopl2 (OPL2 / YM3812 FM sound), LDoom and LDuke"));
+C.push(b("**Origin:** jtopl by Jose Tejada Gomez (jotego), github.com/jotego/jtopl, commit `da13e94`; copied unchanged into `JTOPL/` (`SOURCE.md`)."));
+C.push(b("**Licence:** **GPL-3**. The LDoom and LDuke bitstreams are GPL-3 works."));
+C.push(b("**Used:** the OPL2 (`jtopl2.v` and the files it uses, 31 files, 3,590 lines) for Doom's and Duke Nukem 3D's music."));
+C.push(h2("2.15 Minimig-AGA (Amiga 1200 chipset), LAmiga"));
+C.push(b("**Origin:** Minimig-AGA in its MiST port, github.com/mist-devel/minimig-mist, commit `f9c64b7` (14 November 2020): Dennis van Weeren (Minimig), Rok Krajnc (AGA, MiST port), Jakub Bednarski, Tobias Gubener, Sascha Boing, A. M. Robinson, Gyorgy Szombathelyi and others; copied unchanged into `MINIMIG/` (`MINIMIG/SOURCE.md`, with SHA-256 of every file)."));
+C.push(b("**Licence:** **GPL-3 or later** (`MINIMIG/LICENSE`, the file headers). The LAmiga bitstream is a GPL-3 work."));
+C.push(b("**Used:** Alice, Lisa, Paula, the two CIAs, Gary, Gayle, Akiko, the line doubler (amber), the MiST SDRAM controller and CPU cache: 68 files, 18,992 lines. Not used: the MiST top level, `user_io.v`, `video_mixer.sv` and its PLL: LAmiga has its own top level, keyboard and mouse, video output, SPI bridge to the ESP32 and PLL for 50 MHz (`LAmiga/10cl025/rtl/`)."));
+C.push(h2("2.16 TG68K (68000 / 68010 / 68020 CPU), LAmiga"));
+C.push(b("**Origin:** TG68K.C by Tobias Gubener, github.com/TobiFlex/TG68K.C, commit `ade33e3` (24 March 2025), newer than the minimig-mist submodule because its 68020 exception frame fixes are needed for Kickstart 3.1.4; `MINIMIG/rtl/tg68k/`."));
+C.push(b("**Licence:** LGPL-3."));
+C.push(b("**Used:** the kernel, its ALU and package and the minimig wrapper `TG68K.vhd`: 4 files, 6,135 lines, unchanged."));
+
+C.push(h2("2.17 Intel FPGA IP"));
 C.push(p("Megafunctions that Quartus generates from parameters: `altpll` (all clocks), `altclkctrl` (the 50 / 60 Hz pixel clock switch), `altddio_out` (the SDRAM clock pin), `altremote_update` (machine menu and KEY1), `cycloneive_asmiblock` / `cyclone_asmiblock` (configuration flash access on the EP4CE15 / the 10CL025, for the ROM loader, the machine install and the ROM install), and block RAMs inferred as `altsyncram`. They are covered by the Intel FPGA software licence that comes with Quartus Prime Lite; no Intel source is copied into the project."));
 
 // ---------------------------------------------------------------- 3 ESP32
@@ -203,13 +234,20 @@ C.push(h2("4.5 The consoles' games and the Spectrum Next distribution"));
 C.push(b("LNES and LMega have no system ROM. Games (cartridge files) are their authors' and publishers' copyright and are not part of the project."));
 C.push(b("LNext starts from the Spectrum Next distribution (`TBBLUE.FW`, the ROMs, NextZXOS; https://www.specnext.com/latestdistro/), which the user copies into the SD card's folder `ZXNEXT`. It is **not part of the project or the repository**."));
 C.push(b("LNES's chips are written from the public NESdev documentation; no other NES core's HDL was used. Its colour palette and sound tables are computed by `LNES/ep4_ce15/tools/mk_nestables.py`."));
-C.push(h2("4.6 Other material"));
+C.push(h2("4.6 The games' programs and data (LDoom, LQuake, LDuke)"));
+C.push(b("**Programs:** Doom (linuxdoom-1.10, id Software, GPL-2; `DOOM/`), Quake II (3.19, id Software, GPL-2 or later; `QUAKE2/`, six files as changed copies in `LQuake/10cl025/sw/patched/`) and Chocolate Duke Nukem 3D (`DUKE3D/`, commit `1cfa190`: the game and Apogee's sound library GPL-2 or later, Ken Silverman's Build engine under his Build licence, `DUKE3D/BUILDLIC.TXT`, which allows use free of charge and forbids commercial use; five files as changed copies in `LDuke/10cl025/sw/patched/`). Compiled for the machines' RISC-V CPUs into `ldoom_rom.hex`, `lquake_rom.hex`, `lduke_rom.hex`, which travel in the machine files."));
+C.push(b("**Game data:** the WAD files of Doom, the pak files of Quake II and `DUKE3D.GRP` are id Software's and 3D Realms' copyright and **not part of the project**. Only the shareware / demo files (`DOOM1.WAD`, the Quake II demo's `pak0.pak`, the shareware `DUKE3D.GRP`) may be passed on unchanged; the full games' files are the user's own, bought copies. `tools/make_github.py` refuses any such file by its contents."));
+C.push(h2("4.7 The Amiga's Kickstart ROM and AmigaOS (LAmiga)"));
+C.push(b("The Kickstart ROM and AmigaOS are copyrighted (today Cloanto and Hyperion Entertainment) and **not part of the project, the repository or the machine file**. The user buys them (Hyperion's AmigaOS 3.2 or 3.1.4 with their Kickstart ROM files, Cloanto's Amiga Forever) or reads the ROM from an Amiga they own, and puts it on the card as `AMIGA/KICK.ROM`; the ESP32 loads it into the SDRAM at every start. The free AROS ROM works too. `tools/make_github.py` refuses Kickstart images, `.adf` and `.hdf` files."));
+C.push(h2("4.8 Other material"));
 C.push(b("Footprints of the I/O boards adapted from the KiCad libraries: CC-BY-SA 4.0 with the KiCad library exception."));
 C.push(b("Data sheets and schematics (QMTECH, Winbond, CONNFLY, Analog Devices, MacroSilicon, WCH, Espressif): the vendors' copyright; not in the repository, `docs/vendor/README.md` lists where to get them."));
 C.push(b("Development tools (Quartus, Questa, Arduino IDE, gcc, Python, Node.js) are not part of what is distributed."));
 
 // ---------------------------------------------------------------- 5 obligations
 C.push(h1("5. What the licences ask for"));
+C.push(b("**GPL-3 parts (jtopl2, Minimig-AGA):** the LDoom, LDuke and LAmiga bitstreams and their machine files are GPL-3 works as well; LAmiga's TG68K is LGPL-3 and unchanged."));
+C.push(b("**GPL-2 programs (Doom, Quake II, Chocolate Duke Nukem 3D):** the programs in the LDoom, LQuake and LDuke machine files are GPL-2 works; their complete source is the repository. The Build engine's licence allows no commercial use of LDuke."));
 C.push(b("**GPL-3 parts (JT49, Kawari, VIA, fx68k, jt12, jt89, the Spectrum Next core):** the LSpectrum, L64, LMega and LNext bitstreams, their machine files and the combined `L.jic` are GPL-3 works. Anyone who gets a bitstream must be able to get its complete source under the GPL-3: publishing the repository does this. Our own MIT files are compatible (MIT may be combined into a GPL-3 work). The menu image (AMenu), LTari and LNES contain no GPL part: they are our MIT code, T65 (BSD-style) and, in LTari, the Altirra ROMs (all-permissive)."));
 C.push(b("**LGPL-3 (`sd_card.sv`):** unchanged, and its source is in the repository with the rest of LNext's."));
 C.push(b("**CERN-OHL-S v2 (SID DAC / filter):** strongly reciprocal like the GPL: keep the notices, and make the source of the design that contains it available, which the public repository does."));

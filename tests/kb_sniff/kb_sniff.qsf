@@ -1,0 +1,17 @@
+set_global_assignment -name FAMILY "Cyclone 10 LP"
+set_global_assignment -name DEVICE 10CL025YU256I7G
+set_global_assignment -name TOP_LEVEL_ENTITY kb_sniff
+set_global_assignment -name VERILOG_FILE kb_sniff.v
+set_global_assignment -name SDC_FILE kb_sniff.sdc
+set_global_assignment -name STRATIX_DEVICE_IO_STANDARD "3.3-V LVTTL"
+set_global_assignment -name RESERVE_ALL_UNUSED_PINS_WEAK_PULLUP "AS INPUT TRI-STATED"
+set_global_assignment -name CYCLONEII_RESERVE_NCEO_AFTER_CONFIGURATION "USE AS REGULAR IO"
+set_global_assignment -name PROJECT_OUTPUT_DIRECTORY output_files
+set_location_assignment PIN_E2 -to CLOCK_50
+set_location_assignment PIN_N9 -to LEDR
+set_location_assignment PIN_T14 -to KB_IN
+set_location_assignment PIN_T15 -to KB_OUT
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to KB_IN
+set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to KB_OUT
+
+set_global_assignment -name LAST_QUARTUS_VERSION "25.1std.0 Lite Edition"

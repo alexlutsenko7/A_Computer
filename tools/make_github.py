@@ -12,7 +12,7 @@ ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else '.')
 DST = os.path.join(ROOT, 'github')
 
 TOP = ['AMenu', 'LSpectrum', 'L64', 'LTari', 'LNES', 'LMega', 'LNext', 'ZXNEXT', 'FX68K', 'JT12', 'JT89',
-       'LDoom', 'LQuake', 'LDuke', 'DOOM', 'QUAKE2', 'DUKE3D', 'VEXRISCV', 'JTOPL', 'ESP32', 'ESP32_test', 'T65', 'T80', 'DDR_TEST', 'VGA_TEST', 'FirstLight', 'docs', 'tests', 'tools',
+       'LDoom', 'LQuake', 'LDuke', 'LAmiga', 'DOOM', 'QUAKE2', 'DUKE3D', 'MINIMIG', 'VEXRISCV', 'JTOPL', 'ESP32', 'ESP32_test', 'T65', 'T80', 'DDR_TEST', 'VGA_TEST', 'FirstLight', 'docs', 'tests', 'tools',
        'Extra_PCB_CycloneIV', 'Extra_PCB_CycloneIV_R2', 'Extra_PCB_Pads_U7', '3D_case', 'README.md', 'LICENSE', 'BUILDING_AND_LICENSES.md', 'IP_BLOCKS.txt']
 
 SKIP_DIRS = {'db', 'incremental_db', 'greybox_tmp', '.qsys_edit', '__pycache__', 'node_modules', '.git',
@@ -39,7 +39,9 @@ SKIP_FILES = ['*.log', 'transcript', '*.rpt', '*.summary', '*.smsg', '*.done', '
               '*.kicad_prl', 'fp-info-cache', '*.lck', '*.dsn', '*.ses',   # KiCad local state, routing files
               '*.out', '*.marked', '*.pts', 'sim_out.txt', 'testrom.bin',  # LMega simulation by-products
               '*.exe', '*.wav',                # simulators built locally, their sound output
-              '*.wad', '*.WAD', '*.pak', '*.PAK', '*.grp', '*.GRP']   # game data: never published (also checked at the end)
+              '*.wad', '*.WAD', '*.pak', '*.PAK', '*.grp', '*.GRP',   # game data: never published (also checked at the end)
+              '*.adf', '*.ADF', '*.hdf', '*.HDF', '*.dms', '*.DMS', '*.lha', '*.LHA',   # Amiga disks and archives
+              'kick*.rom', 'KICK*.ROM', 'kick.a1200*', 'rom.key', 'ROM.KEY']      # Kickstart ROMs (bought by the user; also checked at the end)
 # generated simulation pictures (sim/*.png); documentation pictures stay
 SKIP_PATH_RE = [r'(^|/)sim/[^/]*\.png$', r'(^|/)sim/.*\.bmp$', r'^tests/.*/output_files/',
                 r'^docs/manuals/(build|pdf)/',   # manual previews / PDFs (the PDFs go into INSTALL/)
@@ -132,6 +134,19 @@ greybox_tmp/
 *.PAK
 *.grp
 *.GRP
+# Amiga Kickstart ROMs, floppy and hard disk images (the user's own, bought): never in the repository
+*.adf
+*.ADF
+*.hdf
+*.HDF
+*.dms
+*.DMS
+*.lha
+*.LHA
+kick*.rom
+KICK*.ROM
+rom.key
+ROM.KEY
 # LNES test results, LMega simulation copies
 LNES/*/sim/t_*/
 LMega/*/sim/src_sim/
@@ -210,15 +225,14 @@ The board's flash holds the machine menu and three machines at a time. You choos
 Machines: LSpectrum (ZX Spectrum 128K), L64 (Commodore 64), LTari 800 / LTari 130 (Atari 800XL / 130XE),
 LNES (Nintendo Entertainment System), LMega (Sega Mega Drive / Genesis; 10CL025 board only),
 LNext (ZX Spectrum Next; 10CL025 board only), LDoom (id Software's Doom; 10CL025 board only),
-LQuake (id Software's Quake II; 10CL025 board only), LDuke (Duke Nukem 3D; 10CL025 board only).
-LNES and LMega are new: they run on the board, but were tried with only a few games when this file was written.
-LNext is the newest: it started NextZXOS on the board in a test set-up; its picture on a monitor, its sound,
-the joysticks and the USB keyboard were not tested yet. LNext needs the Spectrum Next distribution
-(https://www.specnext.com/latestdistro/) copied into a folder ZXNEXT in the root folder of a FAT32 card.
+LQuake (id Software's Quake II; 10CL025 board only), LDuke (Duke Nukem 3D; 10CL025 board only),
+LAmiga (Amiga 1200; 10CL025 board only).
+LNext needs the Spectrum Next distribution (https://www.specnext.com/latestdistro/) copied into a folder ZXNEXT
+in the root folder of a FAT32 card. All machines for the 10CL025 board have been tested on the board.
 
 ESP32_UPDATE/<v1 or v2>/LESP32.BIN updates the ESP32's firmware (v1 = I/O board revision 1, v2 = revision 2):
-copy the file of your I/O board to the root folder of the card and switch the board on. LNES, LMega and LNext need
-this firmware; do this before installing them.
+copy the file of your I/O board to the root folder of the card and switch the board on. LNES, LMega, LNext, LDoom,
+LQuake, LDuke and LAmiga need this firmware; do this before installing them.
 
 MENU_UPDATE/<board>/LUPDATE.BIN updates the machine menu itself: copy the file of YOUR board to the root
 folder of the card and switch the board on. A menu file for the other board leaves the board unable to start
@@ -234,9 +248,18 @@ DOOM2.WAD ...). LQuake needs the folder QUAKE2/baseq2 with pak0.pak (the Quake I
 pak0.pak, pak1.pak, pak2.pak) and the empty folders QUAKE2/baseq2/save/current, save/save0 ... save/save14 and
 QUAKE2/baseq2/scrnshot. LDuke needs the folder DUKE3D with DUKE3D.GRP (the shareware Duke Nukem 3D's, or
 your own full game's). All three need the ESP32 firmware v2.
+The game data files are not part of L: you get them yourself. Only the shareware / demo files (DOOM1.WAD, the
+Quake II demo's pak0.pak, the shareware DUKE3D.GRP) may be passed on; the full games' files must be your own,
+bought copies (for example from GOG or Steam).
 
-Not included: games and other programs, the Doom, Quake II and Duke Nukem 3D game data, the Commodore 64 ROMs (copyrighted) and
-the Spectrum Next's system files.
+LAmiga needs an Amiga Kickstart ROM, which is copyrighted and must be bought: from Hyperion Entertainment
+(AmigaOS 3.2 or 3.1.4, which come with the Kickstart for the A1200) or with Cloanto's Amiga Forever, or read
+from an Amiga you own. Put it on the card as AMIGA/KICK.ROM (an Amiga Forever ROM needs its rom.key beside it).
+AmigaOS (Workbench) is bought too. Floppy images (.adf) and hard disk images (.hdf) go into the folder AMIGA.
+The free AROS ROM also starts the machine. LAmiga needs the ESP32 firmware v2.
+
+Not included: games and other programs, the Doom, Quake II and Duke Nukem 3D game data, the Amiga Kickstart ROM
+and AmigaOS, the Commodore 64 ROMs (copyrighted) and the Spectrum Next's system files.
 Get them yourself; see section 5 of the installation guide.
 """)
 
@@ -260,6 +283,20 @@ for d, _, fs in os.walk(DST):
         if head[:4] in (b'IWAD', b'PWAD') or (head[:4] == b'PACK' and f.lower().endswith('.pak')) or head == b'KenSilverman':
             sys.exit('game data left in ' + os.path.join(d, f))
 print('no game data (WAD / pak / GRP files)')
+# Amiga files must never be published: Kickstart ROMs (a 256 / 512 KB / 1 MB image starting 11 11 / 11 14 4E F9, or
+# Cloanto's encrypted AMIROMTYPE1), floppy images (901,120 bytes starting DOS) and hard disk images (RDSK)
+for d, _, fs in os.walk(DST):
+    if '/.git' in d.replace('\\', '/') + '/':
+        continue
+    for f in fs:
+        path = os.path.join(d, f)
+        with open(path, 'rb') as g:
+            head = g.read(16)
+        size = os.path.getsize(path)
+        kick = size in (262144, 524288, 1048576) and head[:4] in (b'\x11\x11\x4e\xf9', b'\x11\x14\x4e\xf9')
+        if kick or head[:11] == b'AMIROMTYPE1' or (size == 901120 and head[:3] == b'DOS') or head[:4] == b'RDSK':
+            sys.exit('Amiga ROM or disk image left in ' + path)
+print('no Amiga Kickstart ROMs, floppy or hard disk images')
 
 # github/ as a git working copy: files that differ from the last commit only in line endings are put back as
 # committed, so the commit shows only real changes

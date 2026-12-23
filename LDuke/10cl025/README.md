@@ -8,13 +8,13 @@ with Ken Silverman's Build engine under his Build licence) with an L-specific pl
 The game data is the user's own **DUKE3D.GRP** in the SD card's folder `DUKE3D` (the shareware 1.3, the full
 1.3D or the Atomic Edition); none is part of this project. The shareware GRP may be shared unchanged.
 
-## Status (2026-12-14)
+## Status (2026-12-23)
 
-**The first version works on hardware** (user, 2026-12-12: LDoom's computer, about 10 frames per second). The
-**faster version** (this folder, 2026-12-14) is **not on hardware yet**: LQuake's computer (RV32IMF, 8 KB caches,
+**Works on hardware** (user, 2026-12-23): the faster version in this folder, tested on the board. (The first
+version, 2026-12-12, ran on LDoom's computer at about 10 frames per second.) The faster version is LQuake's computer (RV32IMF, 8 KB caches,
 66 MHz) and the drawing unit `rtl/dk_accel.v`, which draws the engine's three busiest loops: wall columns
 (`vlineasm4`), masked wall columns (`mvlineasm4`) and floor / ceiling rows (`hlineasm4`), more than half of the
-CPU's time before. Verified:
+CPU's time before. Verified before the board:
 
 - the unit's C model (`sim/model`) against the engine's own three loops: 60,000 random cases, every byte and the
   column places the same;

@@ -127,6 +127,9 @@ int32_t fw_create(FWFILE *ps_file, uint32_t ui32_dir_clus, const char ac_name11[
 int32_t fw_putc(FWFILE *ps_file, uint8_t ui8_byte);
 /* change a byte already written */
 int32_t fw_patch(FWFILE *ps_file, uint32_t ui32_pos, uint8_t ui8_byte);
+/* make the file ui32_size bytes long without writing its sectors (their old contents stay); the bytes */
+/* written so far must be whole sectors: FAT_OK, FAT_EFULL, FAT_EIO */
+int32_t fw_grow(FWFILE *ps_file, uint32_t ui32_size);
 /* write the last sector and the directory entry */
 int32_t fw_close(FWFILE *ps_file);
 /* delete the file being written */

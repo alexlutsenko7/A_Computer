@@ -68,6 +68,7 @@
 #include "doom.h"
 #include "quake.h"
 #include "duke.h"
+#include "amiga.h"
 #include "next.h"
 #include "espat.h"
 #include "reset.h"
@@ -287,6 +288,8 @@
 #define CLOSE_KEYS (K_ENTER | K_F11 | K_MENU | K_BACK)
 /* LNext: milliseconds between two looks for a card */
 #define NEXT_CARD_MS 1000u
+/* LAmiga: ".hdf" */
+#define HDF_EXT_LEN 4
 /* keys that repeat while held */
 #define REP_KEYS (K_UP | K_DOWN | K_LEFT | K_RIGHT | K_PGUP | K_PGDN)
 
@@ -599,9 +602,9 @@ static int32_t list_cb(const DIRENT *ps_entry, void *p_ctx)
     b_dir = (ps_entry->ui8_attr & ATTR_DIR) != 0;
 /* tapes: not on LTari; TZX only on the Spectrum */
     b_tap = (g_i32_machine_atari == 0) && (g_i32_machine_nes == 0) && (g_i32_machine_md == 0) && (g_i32_machine_doom == 0) &&
-            has_ext(ps_entry, "TAP");
+            (g_i32_machine_amiga == 0) && has_ext(ps_entry, "TAP");
     b_tzx = (g_i32_machine_c64 == 0) && (g_i32_machine_atari == 0) && (g_i32_machine_nes == 0) && (g_i32_machine_md == 0) &&
-            (g_i32_machine_doom == 0) && has_ext(ps_entry, "TZX");
+            (g_i32_machine_doom == 0) && (g_i32_machine_amiga == 0) && has_ext(ps_entry, "TZX");
 /* snapshot */
     if (g_i32_machine_c64 != 0)
     {
@@ -613,7 +616,8 @@ static int32_t list_cb(const DIRENT *ps_entry, void *p_ctx)
         b_snap = has_ext(ps_entry, "A8S");
     }
 /* LNES, LMega: no snapshots; LNext loads its snapshots itself */
-    else if ((g_i32_machine_nes != 0) || (g_i32_machine_md != 0) || (g_i32_machine_next != 0) || (g_i32_machine_doom != 0))
+    else if ((g_i32_machine_nes != 0) || (g_i32_machine_md != 0) || (g_i32_machine_next != 0) || (g_i32_machine_doom != 0) ||
+             (g_i32_machine_amiga != 0))
     {
         b_snap = false;
     }
@@ -638,6 +642,11 @@ static int32_t list_cb(const DIRENT *ps_entry, void *p_ctx)
     }
 /* LDoom: the game's data, in the same list flag */
     if ((g_i32_machine_doom != 0) && has_ext(ps_entry, "WAD"))
+    {
+        b_xa = true;
+    }
+/* LAmiga: floppy and hard disk images, in the same list flag */
+    if ((g_i32_machine_amiga != 0) && (has_ext(ps_entry, "ADF") || has_ext(ps_entry, "HDF")))
     {
         b_xa = true;
     }
@@ -2472,6 +2481,47 @@ static void enter_doom(const ENT *ps_ent)
     menu_close();
 }
 
+/* Enter on an .adf file (LAmiga): the floppy image goes into DF0; on an .hdf file: the hard disk image */
+/* becomes the Amiga's hard disk and the Amiga starts again */
+static void enter_amiga(const ENT *ps_ent)
+{
+/* local variables */
+    int32_t i32_len;
+    int32_t i32_result;
+
+/* start values */
+    i32_len = u_strlen(ps_ent->ac_name);
+    i32_result = AMIGA_OK;
+    if ((i32_len > HDF_EXT_LEN) && (u_stricmp(ps_ent->ac_name + i32_len - HDF_EXT_LEN, ".hdf") == 0))
+    {
+        i32_result = amiga_hdf(ps_ent->ac_name);
+        if (i32_result == AMIGA_OK)
+        {
+            note("Hard disk: ", ps_ent->ac_name);
+        }
+        else
+        {
+/* too small, or the Amiga did not start */
+            note("Not a hard disk image: ", ps_ent->ac_name);
+        }
+    }
+    else
+    {
+        i32_result = amiga_insert(0, ps_ent->ui32_clus, ps_ent->ui32_size, ps_ent->ui32_ro != 0, ps_ent->ac_name);
+        if (i32_result == AMIGA_OK)
+        {
+            note("DF0: ", ps_ent->ac_name);
+        }
+        else
+        {
+/* not 80 cylinders of 11 sectors */
+            note("Not a floppy image: ", ps_ent->ac_name);
+        }
+    }
+/* the browser closes */
+    menu_close();
+}
+
 /* Enter on a .nes file (LNES): the cartridge goes in and the machine starts */
 static void enter_nes(const ENT *ps_ent)
 {
@@ -2593,6 +2643,11 @@ static bool enter_entry(const ENT *ps_ent)
     {
 /* LDoom: a WAD */
         enter_doom(ps_ent);
+    }
+    else if ((ps_ent->ui32_xa != 0) && (g_i32_machine_amiga != 0))
+    {
+/* LAmiga: a floppy */
+        enter_amiga(ps_ent);
     }
     else if (ps_ent->ui32_xa != 0)
     {
@@ -4356,6 +4411,47 @@ static void menu_main(void)
     }
 }
 
+/* LAmiga at its start: the Kickstart from the card's folder AMIGA, then the Amiga runs; the browser */
+/* (F12) is set to that folder (floppy and hard disk images) */
+static void amiga_begin(void)
+{
+/* local variables */
+    int32_t i32_result;
+
+/* start values */
+    osd_text(ROW_STATUS, 0, " Loading the Kickstart...", OSD_COLS, 0);
+    osd_show(0);
+    i32_result = amiga_start();
+    if (i32_result == AMIGA_ENODIR)
+    {
+        note("No folder AMIGA on the card", "(AMIGA/KICK.ROM)");
+    }
+/* no Kickstart, or one the Amiga cannot take */
+    else if (i32_result == AMIGA_ENOKICK)
+    {
+        note("No Kickstart in AMIGA", "(KICK.ROM)");
+    }
+    else if (i32_result == AMIGA_EKICK)
+    {
+        note("Kickstart: wrong size or no ROM.KEY", "");
+    }
+    else if (i32_result != AMIGA_OK)
+    {
+/* the card or the link */
+        note("Kickstart not loaded", "");
+    }
+    else
+    {
+/* the Amiga's picture alone; F12 opens the browser in the folder */
+        osd_hide();
+        if (amiga_folder() != 0)
+        {
+            load_dir(amiga_folder());
+            u_strcpy(g_ac_path, "/AMIGA/");
+        }
+    }
+}
+
 /* the loader for a machine: runs until the machine leaves the link (esp_hw.cpp ends the task) */
 static void machine_main(void)
 {
@@ -4400,6 +4496,11 @@ static void machine_main(void)
     if ((g_i32_machine_duke != 0) && (duke_start() != DUKE_OK))
     {
         note("No folder DUKE3D on the card", "(DUKE3D/DUKE3D.GRP)");
+    }
+/* LAmiga: the Kickstart from the card's folder AMIGA, then the Amiga runs; the browser starts there */
+    if (g_i32_machine_amiga != 0)
+    {
+        amiga_begin();
     }
 /* the main loop */
     ui32_draw_time = TIMER;
@@ -4455,6 +4556,11 @@ static void machine_main(void)
         {
             doom_play_keys(ui32_keys);
         }
+/* LAmiga: F12 the browser (floppy images), F11 the Bluetooth menu; the other keys are the Amiga's */
+        else if (g_i32_machine_amiga != 0)
+        {
+            doom_play_keys(ui32_keys);
+        }
 /* LQuake, LDuke: only F3 (the Bluetooth menu); the games have their own menus */
         else if ((g_i32_machine_quake != 0) || (g_i32_machine_duke != 0))
         {
@@ -4504,6 +4610,11 @@ static void machine_main(void)
         else if (g_i32_machine_duke != 0)
         {
             duke_service();
+        }
+/* LAmiga: the floppy drives */
+        else if (g_i32_machine_amiga != 0)
+        {
+            amiga_service();
         }
         else
         {
@@ -4817,6 +4928,7 @@ void loader_reset_all(void)
     doom_reset();
     quake_reset();
     duke_reset();
+    amiga_reset();
     next_reset();
 /* LNext's Wi-Fi module: the UART is the Bluetooth part's again, the radio goes off */
     espnet_stop();

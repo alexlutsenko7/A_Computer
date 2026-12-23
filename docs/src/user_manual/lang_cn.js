@@ -2,12 +2,12 @@
 /* Same block structure as lang_en.js; on-screen messages stay as the board shows them. */
 module.exports = {
   title: "L — 用户手册",
-  subtitle: "一块板卡，经典机器任您选择：ZX Spectrum 128K、Commodore 64、Atari 800XL / 130XE、Nintendo Entertainment System、Sega Mega Drive、ZX Spectrum Next，以及游戏 Doom 和 Quake II。如何连接、选择机器并开始游戏。2026 年 12 月 9 日版。",
+  subtitle: "一块板卡，经典机器任您选择：ZX Spectrum 128K、Commodore 64、Atari 800XL / 130XE、Nintendo Entertainment System、Sega Mega Drive、ZX Spectrum Next、Amiga 1200，以及游戏 Doom、Quake II 和 Duke Nukem 3D。如何连接、选择机器并开始游戏。2026 年 12 月 23 日版。",
   page: "页码",
   blocks: [
     /* ------------------------------------------------------------ 1 */
     ["h1", "1. L 是什么"],
-    ["p", "L 是一套小型板卡，可以变成多种经典家用电脑和游戏机之一。开机后它显示**机器菜单**。您选择一台机器，片刻之后板卡就成为这台机器：ZX Spectrum、Commodore 64、Atari、Nintendo 游戏机、Sega 游戏机或 ZX Spectrum Next。另外两台机器是独立的小型电脑，运行 id Software 的 Doom 和 Quake II。它不是 PC 上的模拟器程序；旧机器的芯片在板卡内部重新构建。"],
+    ["p", "L 是一套小型板卡，可以变成多种经典家用电脑和游戏机之一。开机后它显示**机器菜单**。您选择一台机器，片刻之后板卡就成为这台机器：ZX Spectrum、Commodore 64、Atari、Nintendo 游戏机、Sega 游戏机、ZX Spectrum Next 或 Amiga 1200。另外三台机器是独立的小型电脑，运行 id Software 的 Doom 和 Quake II 以及 3D Realms 的 Duke Nukem 3D。它不是 PC 上的模拟器程序；旧机器的芯片在板卡内部重新构建。"],
     ["p", "游戏和程序来自 microSD 卡。屏幕上的文件列表代替了磁带机、磁盘驱动器和卡带插槽。画面输出到 VGA 显示器，声音输出到音频插孔或蓝牙耳机。"],
     ["table", ["机器", "内容", "使用的文件"], [
       ["**LSpectrum**", "ZX Spectrum 128K（也可运行 48K 程序）", ".tap .tzx（磁带）、.z80（快照）"],
@@ -19,9 +19,11 @@ module.exports = {
       ["**LNext**", "ZX Spectrum Next", "Spectrum Next 自己的文件，位于 `ZXNEXT` 文件夹中（第 14 节）"],
       ["**LDoom**", "Doom、Doom II、Final Doom（第 15 节）", ".wad（游戏数据）"],
       ["**LQuake**", "Quake II（第 16 节）", "`QUAKE2` 文件夹中的 Quake II 文件"],
+      ["**LDuke**", "Duke Nukem 3D（第 17 节）", "文件夹 `DUKE3D` 中的 `DUKE3D.GRP`（游戏数据）"],
+      ["**LAmiga**", "Amiga 1200（第 18 节）", ".adf（软盘）、.hdf（硬盘）；文件夹 `AMIGA` 中的 Kickstart ROM"],
     ], [18, 36, 46]],
     ["p", "板卡同时保存 **三台机器**。是哪三台由您决定：每台机器都是 SD 卡上的一个文件，大约 15 秒就能把任意一台换到另一台的位置上（第 4 节）。"],
-    ["note", "板卡套件不含游戏和其他程序，也不含 Commodore 64 的 ROM。第 5 节说明每台机器需要什么。"],
+    ["note", "板卡套件不含游戏和其他程序，不含 Commodore 64 的 ROM，不含 Doom、Quake II 和 Duke Nukem 3D 的游戏数据，也不含 Amiga 的 Kickstart ROM（需要购买）。第 5 节说明每台机器需要什么以及从哪里获得。"],
 
     /* ------------------------------------------------------------ 2 */
     ["h1", "2. 连接"],
@@ -83,9 +85,10 @@ module.exports = {
     ["table", ["如果 ……", "则 ……"], [
       ["机器列表是空的", "文件夹必须名为 `MACHINES`，位于卡的根目录，并且卡必须是 FAT32 或 FAT16。"],
       ["安装过程中断电", "该位置显示 **(empty)**。重新安装这台机器即可。菜单和另外两个位置不受影响。"],
-      ["LNES 或 LMega 能启动，但不显示游戏列表", "ESP32 需要较新的固件：第 17 节。"],
-      ["LNext 无法启动", "它的文件必须位于卡上的 `ZXNEXT` 文件夹中（第 14 节），并且 ESP32 需要较新的固件（第 17 节）。"],
-      ["LDoom 或 LQuake 不显示文件或立即停止", "它们需要第二块 I/O 板的 ESP32 固件（第 17 节），并且卡上要有它们的游戏文件（第 15 和 16 节）。"],
+      ["LNES 或 LMega 能启动，但不显示游戏列表", "ESP32 需要较新的固件：第 19 节。"],
+      ["LNext 无法启动", "它的文件必须位于卡上的 `ZXNEXT` 文件夹中（第 14 节），并且 ESP32 需要较新的固件（第 19 节）。"],
+      ["LDoom、LQuake 或 LDuke 不显示文件或立即停止", "它们需要第二块 I/O 板的 ESP32 固件（第 19 节），并且卡上要有它们的游戏文件（第 15 至 17 节）。"],
+      ["LAmiga 显示 **No Kickstart in AMIGA**", "把您的 Kickstart ROM 以 `KICK.ROM` 为名复制到文件夹 `AMIGA`（第 18 节）。"],
     ], [40, 60]],
     ["note", "安装机器绝不会改动 SD 卡上的文件。重新安装 L64 会保留您放入的 C64 ROM（第 5 节）。"],
 
@@ -105,6 +108,8 @@ module.exports = {
       "  ZXNEXT/      Spectrum Next 的文件",
       "  Doom/        .wad",
       "  QUAKE2/      Quake II 的文件（第 16 节）",
+      "  DUKE3D/      DUKE3D.GRP                       ",
+      "  AMIGA/       KICK.ROM  .adf  .hdf             ",
     ]],
     ["p", "请尊重版权：只使用您有权使用的软件和 ROM。游戏并不因为年代久远就成为免费的。许多老程序经作者许可可以自由分享，另一些则不行。"],
     ["table", ["机器", "启动前需要", "程序"], [
@@ -116,6 +121,8 @@ module.exports = {
       ["LNext", "**Spectrum Next 的文件，只需一次**（第 14 节）", "Spectrum Next 能运行的一切，来自 `ZXNEXT` 文件夹"],
       ["LDoom", "无", "Doom 的 `.wad` 文件（第 15 节）"],
       ["LQuake", "**Quake II 的文件，只需一次**（第 16 节）", "Quake II，来自 `QUAKE2` 文件夹"],
+      ["LDuke", "**游戏文件 `DUKE3D.GRP`，一次**（第 17 节）", "Duke Nukem 3D，来自文件夹 `DUKE3D`"],
+      ["LAmiga", "**购买的 Kickstart ROM，一次**（第 18 节）", ".adf、.hdf：AmigaOS、游戏、程序"],
     ], [22, 38, 40]],
     ["h2", "Commodore 64 的 ROM（只需一次）"],
     ["p", "C64 的内置程序受版权保护，不属于 L 的一部分。请使用您有权使用的副本：从您自己拥有的 C64 和 1541 中读出的，或获得授权的。"],
@@ -124,6 +131,9 @@ module.exports = {
       "在机器菜单中启动 **L64**。ROM 被复制到板卡中（几秒钟，屏幕上有提示），然后 C64 启动。",
       "此后 C64 不需要卡也能启动。如果缺少某个文件，屏幕会说明该放在哪里。没有 1541 的文件时 C64 可以运行，但没有磁盘驱动器。",
     ]],
+    ["h2", "游戏数据和 Amiga 的 Kickstart：由您自行获取"],
+    ["p", "LDoom、LQuake 和 LDuke 的游戏数据不属于 L。只有共享版和演示版的文件可以转给他人：`DOOM1.WAD`、Quake II 演示版的 `pak0.pak` 和共享版的 `DUKE3D.GRP`。完整版游戏（Doom、Doom II、Final Doom、Quake II、Duke Nukem 3D）的文件必须是您自己的：请购买游戏（例如在 GOG 或 Steam），再把它们的数据文件复制到卡上（第 15 至 17 节）。"],
+    ["p", "LAmiga 需要 Amiga 的 **Kickstart ROM**，要使用 AmigaOS 还需要 **AmigaOS** 本身。两者都受版权保护，**必须购买**：从 Hyperion Entertainment（AmigaOS 3.2 或 3.1.4，附带 Kickstart ROM 文件）或从 Cloanto（Amiga Forever）购买。放在哪里见第 18 节。"],
     ["h2", "通过 Wi-Fi 复制文件（机器菜单中的 F4）"],
     ["p", "添加新游戏不必取出卡。在机器菜单中按 **F4**，主板会连接到您的 Wi-Fi 网络；同一网络中的电脑就可以读写卡上的文件。"],
     ["ol", [
@@ -156,7 +166,7 @@ module.exports = {
       ["**F8**", "电脑：在 60 Hz 和机器原本的 50 Hz 之间切换画面。每次启动后都是 60 Hz。如果显示器没有画面，再按一次 F8。LMega：见第 13 节。LNES：无作用。"],
       ["**Print Screen**", "把画面保存为 `SCRNnnnn.BMP`，放在文件列表当前所在的文件夹中（LQuake：放在 `QUAKE2` 文件夹中）"],
     ], [34, 66]],
-    ["note", "LNext、LDoom 和 LQuake 有自己的按键（第 14 至 16 节）。以上按键中，LNext 只用 F12、F3、F8 和 Ctrl + Alt + Del；LDoom 和 LQuake 使用 F3、Print Screen 和 Ctrl + Alt + Del（LDoom 还使用 F12）。"],
+    ["note", "LNext、LDoom、LQuake、LDuke 和 LAmiga 有自己的按键（第 14 至 18 节）。以上按键中，LNext 只用 F12、F3、F8 和 Ctrl + Alt + Del；LDoom、LQuake 和 LDuke 使用 F3、Print Screen 和 Ctrl + Alt + Del（LDoom 还使用 F12）；LAmiga 使用 F12 和 Ctrl + Alt + Del，蓝牙用 **F11**，因为它的 F1 至 F10 属于 Amiga。"],
     ["p", "简短提示（例如 **Speed: turbo**）会在画面最下面一行显示几秒钟。菜单或文件列表打开时，机器本身收不到按键。"],
     ["h2", "文件列表"],
     ["p", "列表先显示文件夹，再显示当前机器可以使用的文件，以蓝底白字叠加在画面上。"],
@@ -201,10 +211,11 @@ module.exports = {
       ["LNES", "哪个插座是手柄 1；开火键是 **A**（默认）还是 B"],
       ["LMega", "哪个插座是手柄 1"],
       ["LNext", "没有 F4 菜单：DB9-1 是 Next 的左摇杆，DB9-2 是右摇杆。其类型（Kempston、Sinclair、光标 ……）在 NextZXOS 中选择。"],
-      ["LDoom、LQuake", "没有 F4 菜单：所有摇杆和手柄同时起作用"],
+      ["LDoom、LQuake、LDuke", "没有 F4 菜单：所有摇杆和手柄同时起作用"],
+      ["LAmiga", "没有 F4 菜单：DB9-1 和手柄插座 1 是 Amiga 的摇杆端口，DB9-2 和手柄插座 2 是它的鼠标端口（**Insert** 把该摇杆变成鼠标，第 18 节）"],
     ], [18, 82]],
     ["p", "游戏机手柄的按键比摇杆多。摇杆提供方向和一个按键；其余按键在键盘上（第 12 和 13 节）。装上手柄板（见下文）后可以改用真正的手柄。"],
-    ["p", "**手柄板。** 选配的手柄板增加两个插座，用于 3 键或 6 键的 **Sega Mega Drive 手柄**（Atari 型摇杆在那里也能用）。LNES、LMega、LDoom 和 LQuake 使用手柄的全部按键；在 LNES 和 LMega 中，F4 会把手柄插座 1 和 2 与 DB9 插座一起互换。在机器菜单、文件列表以及 F3 / F4 菜单中，每个摇杆和手柄都能移动选择：上 / 下移动，左 / 右翻页，按键（手柄上为 A、C 或 Start）相当于 Enter，手柄的 B 为返回。在 LNES、LMega、LDoom 和 LQuake 中，按住 6 键手柄的 **Mode** 键 2 秒即返回机器菜单。"],
+    ["p", "**手柄板。** 选配的手柄板增加两个插座，用于 3 键或 6 键的 **Sega Mega Drive 手柄**（Atari 型摇杆在那里也能用）。LNES、LMega、LDoom、LQuake、LDuke 和 LAmiga 使用手柄的全部按键；在 LNES 和 LMega 中，F4 会把手柄插座 1 和 2 与 DB9 插座一起互换。在机器菜单、文件列表以及 F3 / F4 菜单中，每个摇杆和手柄都能移动选择：上 / 下移动，左 / 右翻页，按键（手柄上为 A、C 或 Start）相当于 Enter，手柄的 B 为返回。在 LNES、LMega、LDoom、LQuake 和 LDuke 中，按住 6 键手柄的 **Mode** 键 2 秒即返回机器菜单。"],
 
     /* ------------------------------------------------------------ 9 */
     ["h1", "9. LSpectrum（ZX Spectrum 128K）"],
@@ -302,7 +313,6 @@ module.exports = {
 
     /* ------------------------------------------------------------ 12 */
     ["h1", "12. LNES（Nintendo Entertainment System）"],
-    ["note", "LNES 和 LMega 是新机器。本版手册编写时，它们已能在板卡上运行，但只用少数游戏试过。"],
     ["p", "LNES 启动时游戏列表会自动打开。选择一个 .nes 文件并按 **Enter**：游戏开始。**F12** 可再次打开列表以换另一个游戏。"],
     ["table", ["按键", "手柄 1", "手柄 2"], [
       ["上、下、左、右", "DB9-1 上的摇杆", "DB9-2 上的摇杆"],
@@ -353,7 +363,6 @@ module.exports = {
 
     /* ------------------------------------------------------------ 14 */
     ["h1", "14. LNext（ZX Spectrum Next）"],
-    ["note", "LNext 是最新的机器。从磁带文件加载和 Wi-Fi 是最后加入的功能，测试还很少。"],
     ["p", "LNext 就是 ZX Spectrum Next，Spectrum 的现代后继机型：更快的处理器（最高 28 MHz）、2 MB 内存、带精灵的新图形功能以及三个音频芯片。它运行 **NextZXOS**，即 Next 自己的系统，其中也提供 48K 和 128K 的 Spectrum。"],
     ["h2", "Spectrum Next 的文件（只需一次）"],
     ["p", "Spectrum Next 把整个系统保存在 SD 卡上。这些文件不属于 L 的一部分。请从 `https://www.specnext.com/latestdistro/` 下载 Spectrum Next 发行包。"],
@@ -412,7 +421,7 @@ module.exports = {
 
     /* ------------------------------------------------------------ 15 */
     ["h1", "15. LDoom（Doom）"],
-    ["note", "LDoom 和 LQuake 是最新的机器。它们需要第二块 I/O 板的 ESP32 固件（第 17 节）。编写本版时，它们已能在板卡上运行，但只经过了短暂试用。"],
+    ["note", "LDoom、LQuake 和 LDuke 需要第二块 I/O 板的 ESP32 固件（第 19 节）。"],
     ["p", "LDoom 运行 id Software 的 Doom、Doom II 和 Final Doom。它不是游戏机，而是一台独立的小型电脑，运行 Doom 的原版程序。游戏数据是一个 **WAD 文件**，由该文件决定是哪款游戏：`DOOM1.WAD`（共享软件版）、`DOOM.WAD`、`DOOMU.WAD`（Ultimate Doom）、`DOOM2.WAD`、`PLUTONIA.WAD`、`TNT.WAD`。只有共享软件版文件可以转给他人；其余必须是您自己的副本。"],
     ["p", "把 WAD 文件放在 SD 卡上任意位置。LDoom 启动时会打开 WAD 文件列表：选择一个并按 **Enter**。加载约需 10 秒（Doom II 更久），然后 Doom 启动。**F12** 再次打开列表；选择另一个 WAD 会重新开始游戏。设置（`LDOOM.CFG`）和存档保存在 WAD 文件旁边。"],
     ["table", ["按键（手柄或摇杆）", "游戏中", "Doom 的菜单中"], [
@@ -473,14 +482,67 @@ module.exports = {
     ["p", "键盘上可使用 Quake II 自己的按键，与 PC 相同（` 打开其控制台）。**F3** = 蓝牙（第 7 节），**Print Screen** 把画面保存为 `QUAKE2/SCRNnnnn.BMP`（游戏会暂停片刻），**Ctrl + Alt + Del** = 机器菜单。F12 在 LQuake 中无作用。"],
 
     /* ------------------------------------------------------------ 17 */
-    ["h1", "17. 更新板卡"],
+    ["h1", "17. LDuke（Duke Nukem 3D）"],
+    ["note", "LDuke 和 LAmiga 需要第二块 I/O 板的 ESP32 固件（第 19 节）。"],
+    ["p", "LDuke 在一台独立的电脑上运行 3D Realms 的 Duke Nukem 3D，FPGA 中的绘图单元负责游戏的墙壁和地面，FM 音源芯片负责音乐。**游戏数据不属于 L：由您自行获取。** 它就是文件 `DUKE3D.GRP`。共享版的文件可以原样转给他人；完整版（1.3D 版或 Atomic Edition）的文件必须是您自己购买的副本（例如来自 GOG 或 Steam）。"],
+    ["h2", "游戏文件（一次）"],
+    ["ol", [
+      "在 SD 卡上建立文件夹 `DUKE3D`，把 `DUKE3D.GRP` 复制进去。",
+      "在机器菜单中用 F12 安装 **LDuke**（第 4 节）并启动。游戏以它自己的片头开始。",
+    ]],
+    ["p", "设置（`DUKE3D.CFG`）和存档写入文件夹 `DUKE3D`。"],
+    ["table", ["按键（手柄或摇杆）", "游戏中", "游戏菜单中"], [
+      ["上 / 下", "前进 / 后退", "选择"],
+      ["按住 C + 上 / 下", "向上 / 向下看", ""],
+      ["左 / 右", "转身", "更改设置"],
+      ["B（摇杆按键）", "开火", "Enter"],
+      ["C", "打开（门、开关）", "返回"],
+      ["A", "跳跃", "Enter"],
+      ["X", "蹲下", ""],
+      ["Y", "下一件武器", ""],
+      ["Z（按住）", "奔跑", ""],
+      ["Start", "游戏的菜单", "返回"],
+      ["Mode，短按", "LDuke 菜单（见下文）", ""],
+      ["Mode，按住 2 秒", "返回机器菜单", ""],
+    ], [30, 36, 34]],
+    ["p", "**LDuke 菜单**列出游戏的作弊码：无敌模式、全部物品、武器、道具、钥匙、穿墙、从背后看的视角、整张地图、兴奋剂、前往某一关（左 / 右：章节和关卡）、快速存档和快速读档。**上 / 下** 选择，**B**（或 A、C）执行，**Start** 或 **Mode** 关闭。作弊码只在游戏中有效，在最高难度下无效。在键盘上也可以直接键入作弊码。"],
+    ["p", "在键盘上，游戏自己的按键可用：方向键、**Ctrl** 开火、**空格** 打开、**Alt** 平移、**Shift** 奔跑、**A** 跳跃、**Z** 蹲下、**1** 至 **0** 武器、**Enter** 物品栏、**Tab** 地图、**Esc** 菜单、**Page Up / Page Down** 向上 / 向下看。**F3** 是蓝牙菜单（第 7 节），所以游戏的读档画面要从它的菜单（Esc）进入，或按 **F9**（快速读档）。**Print Screen** 把画面保存到文件夹 `DUKE3D`，**Ctrl + Alt + Del** = 机器菜单。"],
+
+    /* ------------------------------------------------------------ 18 */
+    ["h1", "18. LAmiga（Amiga 1200）"],
+    ["p", "LAmiga 是一台 Amiga 1200：AGA 芯片组、68020 处理器、2 MB chip 内存和 24 MB fast 内存、一台软驱和一块硬盘。软盘是磁盘映像（`.adf`），硬盘是 SD 卡上的映像文件（`.hdf`）；可以在上面安装 AmigaOS 3.2，之后它从卡上启动。"],
+    ["h2", "Kickstart ROM（一次）：必须购买"],
+    ["note", "Amiga 的 Kickstart ROM 和 AmigaOS 受版权保护，**不属于 L：您必须购买**。它们由 Hyperion Entertainment（AmigaOS 3.2 或 3.1.4，附带 A1200 的 Kickstart ROM 文件）和 Cloanto（Amiga Forever）出售。也可以使用从您自己的 Amiga 读出的 Kickstart。免费的 AROS ROM 也能启动这台机器，但能运行的程序较少。"],
+    ["ol", [
+      "在 SD 卡上建立文件夹 `AMIGA`，把 Kickstart ROM 以 `KICK.ROM` 为名复制进去（256 KB、512 KB 或 1 MB）。Amiga Forever 的 ROM 旁边需要有它的文件 `rom.key`。",
+      "把您的软盘映像（`.adf`）以及硬盘映像（`.hdf`，如果有）复制到文件夹 `AMIGA`。",
+      "在机器菜单中用 F12 安装 **LAmiga**（第 4 节）并启动。Kickstart 片刻即载入。没有软盘和硬盘时，Amiga 显示要求插入磁盘的画面。",
+    ]],
+    ["h2", "软盘和硬盘"],
+    ["p", "**F12** 打开文件夹 `AMIGA` 中的文件列表。在 `.adf` 上按 **Enter** 把这张软盘放入驱动器 DF0；另一个 `.adf` 会替换它。在 `.hdf` 上按 Enter 把它设为硬盘并重新启动 Amiga。LAmiga 启动时软驱为空，并把文件夹中的第一个 `.hdf` 作为硬盘，因此已安装的 AmigaOS 会自行启动。DF0 中的软盘先于硬盘启动。"],
+    ["p", "AmigaOS（Workbench）同样需要购买：像在真正的 Amiga 上一样，从它的软盘映像把 AmigaOS 3.2 安装到硬盘映像上。空的硬盘映像在 PC 上制作，例如用 WinUAE（CD & Hard drives、Add Hardfile、Create hardfile）。在本版本中，软盘映像对 Amiga 是写保护的。"],
+    ["h2", "按键、鼠标和摇杆"],
+    ["table", ["按键", "作用"], [
+      ["**Windows** 键（**Menu** = 右 Amiga）", "左 / 右 Amiga 键"],
+      ["**End**", "Help"],
+      ["**Ctrl** + 两个 **Windows** 键", "Amiga 的复位"],
+      ["**Insert**", "DB9-2 / 手柄插座 2：摇杆或鼠标"],
+      ["**F12**", "文件列表：软盘和硬盘映像"],
+      ["**F11**", "蓝牙音频菜单（第 7 节）"],
+      ["**Ctrl + Alt + Del**", "返回机器菜单"],
+    ], [36, 64]],
+    ["p", "USB 鼠标就是 Amiga 的鼠标。板卡的键盘插座只服务一个 USB 设备：接在 USB 集线器后面时只有第一个设备有效。键盘插在插座上时，**Insert** 把 DB9-2 或手柄插座 2 上的摇杆变成鼠标：方向移动指针，**B** 是左键，**C** 是右键；再按一次 Insert 又变回摇杆。DB9-1 或手柄插座 1 上的摇杆是 Amiga 的摇杆；在它开始移动之前先按一次它的按键。手柄的 **B**、**C**、**A** 键是开火键 1、2、3。"],
+    ["p", "AmigaOS 的屏幕模式 **PAL: High Res** 和 **MULTISCAN: Productivity**（640 × 480，稳定）适合 VGA 显示器。老游戏和演示程序要求一台普通的 PAL Amiga；从 Productivity 模式的 Workbench 启动时，有些会显示破碎的画面。这时在 Amiga 启动期间按住两个鼠标键，选择 **Boot With No Startup-Sequence**，然后从 Shell 启动程序。F2 快照、F8 和 Print Screen 在 LAmiga 中没有功能。"],
+
+    /* ------------------------------------------------------------ 19 */
+    ["h1", "19. 更新板卡"],
     ["p", "更新文件位于项目下载包的 `INSTALL` 文件夹中。只有在发布新版本时才需要。"],
     ["h2", "ESP32（文件列表、蓝牙）"],
     ["ol", [
       "从 `ESP32_UPDATE/v1`（第一版 I/O 板：ESP32 是一块插接的小板）或 `ESP32_UPDATE/v2`（第二版 I/O 板：板上有 USB-C 插座）中取出 `LESP32.BIN`。",
       "把它复制到 SD 卡的根目录，插入卡并开机。更新会自动进行。",
     ]],
-    ["p", "LNES、LMega、LNext、LDoom 和 LQuake 需要这个固件：请在安装它们之前完成更新。LDoom 和 LQuake 只能配合第二块 I/O 板（`v2`）使用。"],
+    ["p", "LNES、LMega、LNext、LDoom、LQuake、LDuke 和 LAmiga 需要这个固件：请在安装它们之前完成更新。LDoom、LQuake、LDuke 和 LAmiga 只能配合第二块 I/O 板（`v2`）使用。"],
     ["h2", "机器菜单"],
     ["ol", [
       "从 `MENU_UPDATE/10cl025` 中取出 `LUPDATE.BIN`。",
@@ -498,8 +560,8 @@ module.exports = {
     ["note", "机器菜单本身、卡上的文件和设置（蓝牙、Wi-Fi、时区）都会保留。不要把 `LRESET.TXT` 留在您复制到卡上的文件中：每张带有此文件的卡都会再次删除机器。"],
     ["p", "机器本身通过安装较新的 `.LMC` 文件来更新（第 4 节）。"],
 
-    /* ------------------------------------------------------------ 18 */
-    ["h1", "18. 遇到问题时"],
+    /* ------------------------------------------------------------ 20 */
+    ["h1", "20. 遇到问题时"],
     ["table", ["问题", "处理方法"], [
       ["按 F8 后无画面", "显示器不支持 50 Hz：再按一次 F8。"],
       ["文件列表是空的", "卡必须是 FAT32 或 FAT16，不能是 exFAT。换卡后再按一次 F12。列表只显示当前机器可以使用的文件。"],
@@ -514,8 +576,11 @@ module.exports = {
       ["Atari 游戏在启动时卡住", "重新加载 .atr，并选择 **F1**（No BASIC）。"],
       ["LNext 启动时显示错误，或没有画面", "`ZXNEXT` 文件夹必须包含完整的 Spectrum Next 发行包，且卡必须是 FAT32（第 14 节）。没有画面：按 F8。"],
       ["游戏机游戏被拒绝", "LNES：其卡带类型未内置。LMega：超过 4 MB 的游戏以及卡带中带额外芯片的游戏无法运行。"],
-      ["LDoom 不显示 WAD 文件", "文件名必须以 `.wad` 结尾。LDoom 需要第二块 I/O 板的 ESP32 固件（第 17 节）。"],
+      ["LDoom 不显示 WAD 文件", "文件名必须以 `.wad` 结尾。LDoom 需要第二块 I/O 板的 ESP32 固件（第 19 节）。"],
       ["LQuake 显示 **No folder QUAKE2**，或无法存档", "卡上必须有含 `pak0.pak` 的 `QUAKE2/baseq2` 文件夹和空的存档文件夹（第 16 节）。"],
+      ["LDuke 不启动游戏", "卡上必须有含 `DUKE3D.GRP` 的文件夹 `DUKE3D`（第 17 节）。"],
+      ["LAmiga 显示 **No Kickstart in AMIGA** 或 **Kickstart: wrong size or no ROM.KEY**", "Kickstart ROM 必须是 `AMIGA/KICK.ROM`，大小为 256 KB、512 KB 或 1 MB；Amiga Forever 的 ROM 旁边需要 `rom.key`（第 18 节）。"],
+      ["Amiga 的老游戏或演示程序显示破碎的画面", "在 Amiga 启动期间按住两个鼠标键，选择 **Boot With No Startup-Sequence**，然后从 Shell 启动它（第 18 节）。"],
     ], [38, 62]],
   ],
 };

@@ -87,6 +87,21 @@ VIA 6522
     License:  GPL-3
     Changed:  no (L64/ep4_ce15/rtl/via/)
 
+Minimig-AGA (Amiga 1200 chipset: Alice, Lisa, Paula, two CIAs, Gary, Gayle, Akiko; line doubler)
+    Used in:  LAmiga (the whole Amiga except the CPU)
+    Origin:   github.com/mist-devel/minimig-mist, commit f9c64b7; Dennis van Weeren (Minimig),
+              Rok Krajnc (AGA, MiST port), Jakub Bednarski, Tobias Gubener, Sascha Boing,
+              A. M. Robinson, Gyorgy Szombathelyi and others
+    License:  GPL-3 or later
+    Changed:  no (MINIMIG/SOURCE.md); LAmiga has its own top level, PLL for 50 MHz, keyboard,
+              video output and SPI bridge to the ESP32
+
+TG68K (68000 / 68010 / 68020 CPU)
+    Used in:  LAmiga (the Amiga's 68020)
+    Origin:   github.com/TobiFlex/TG68K.C, commit ade33e3; Tobias Gubener
+    License:  LGPL-3
+    Changed:  no (MINIMIG/SOURCE.md)
+
 VexRiscv (RISC-V CPU)
     Used in:  LDoom (RV32IM, VexRiscv.v), LQuake and LDuke (RV32IMF with its FPU, VexRiscvLQ.v)
     Origin:   VexRiscv by Spinal HDL contributors (Charles Papon); VexRiscv.v from
@@ -172,9 +187,13 @@ LDuke                 LQuake's computer with its own ID, LDoom's OPL2 and a draw
                       Duke Nukem 3D's platform layer (video, timer, keyboard as PC scan codes,
                       sound driver, MIDI music on the OPL2, files through the ESP32, the
                       cheat-code menu)
+LAmiga                board top level, PLL for the board's 50 MHz, the ESP32's way into the
+                      core's SPI ports, keyboard and mouse (also a joystick as the mouse), video
+                      output with the on-screen display (around Minimig-AGA and TG68K)
 ESP32 firmware        SD card browser, FAT, tape player and recorder, snapshots, disk and
                       cartridge loaders, installers, menus, LNext's Wi-Fi module (the ESP8266
-                      AT commands, v2)
+                      AT commands, v2), LAmiga's Kickstart loader, floppy drive (ADF) and IDE
+                      hard disk (HDF)
 I/O boards            Extra_PCB_CycloneIV (revision 1), Extra_PCB_CycloneIV_R2 (revision 2)
 
 
@@ -219,6 +238,12 @@ Duke Nukem 3D game data (DUKE3D.GRP)
     Status:   not included; the shareware GRP may be shared unchanged, the full game is the
               user's own
 
+Amiga Kickstart ROM and AmigaOS (Workbench)
+    Origin:   (c) Cloanto / Hyperion Entertainment (Commodore-Amiga's successors)
+    Status:   not included; copyrighted, the user buys them (Hyperion's AmigaOS 3.2 or 3.1.4
+              with their Kickstart ROM files, Cloanto's Amiga Forever) or reads them from an
+              Amiga they own; the free AROS ROM also starts LAmiga
+
 Spleen 8x16 font
     Origin:   Frederic Cambus, github.com/fcambus/spleen, version 2.1.0
     License:  BSD 2-Clause; used for all on-screen text
@@ -228,6 +253,6 @@ KiCad library footprints (adapted)
     License:  CC-BY-SA 4.0 with the KiCad library exception
 
 
-Because of the GPL-3 parts, the LSpectrum, L64, LMega, LNext and LDoom bitstreams (and L.jic and their
-machine files) are GPL-3 works; the LDoom and LQuake programs are GPL-2 works. LTari and LNES contain no
+Because of the GPL-3 parts, the LSpectrum, L64, LMega, LNext, LDoom, LDuke and LAmiga bitstreams (and
+L.jic and their machine files) are GPL-3 works; the LDoom, LQuake and LDuke programs are GPL-2 works. LTari and LNES contain no
 GPL part.

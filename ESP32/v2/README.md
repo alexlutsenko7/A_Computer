@@ -57,7 +57,7 @@ Sound sent: AY + beeper, the same as the analog outputs, mono in both channels, 
   C++ here, as C for the PC tests). `src/hw.h` gives the FPGA's registers as proxy objects; `src/esp_hw.cpp`
   implements them over the link, plus SD sectors, the OSD and the loader task.
 - At start the ESP32 looks for a known core ID on the link for 3 s, then every 2 s: 5A580001 = LSpectrum,
-  43360003 = L64, 41540001 = LTari, 4E450001 = LNES, 4D440001 = LMega, 4E580001 = LNext, 4D4E0003 = the machine menu. In the menu the firmware updates the menu from
+  43360003 = L64, 41540001 = LTari, 4E450001 = LNES, 4D440001 = LMega, 4E580001 = LNext, 444D0001 = LDoom, 51320001 = LQuake, 444B0001 = LDuke, 414D0001 = LAmiga, 4D4E0003 = the machine menu. In the menu the firmware updates the menu from
   `LUPDATE.BIN`, opens the Bluetooth menu (F3) and installs machines (F12: a machine file of the card's `MACHINES`
   folder into one of the flash's three positions; `mch_*` in `src/update.cpp`, `AMenu/ep4_ce15/README.md`). Found: the loader runs as a task on
   core 1 (`loader: ... running` on USB); a different ID later (KEY1 / Ctrl+Alt+Del -> menu) restarts the ESP32. Leaving the menu does not: the menu's task ends
@@ -73,6 +73,22 @@ Sound sent: AY + beeper, the same as the analog outputs, mono in both channels, 
 - The F3 menu talks to the Bluetooth part through the FPGA's UART (BT_TX / BT_RX), with the commands below.
 - KEY0 resets the FPGA's loader hardware; the ESP32 notices it within 0.5 s and restarts itself (Bluetooth reconnects
   by itself a few seconds later).
+
+## LDoom, LQuake, LDuke: game files
+
+`src/doom.cpp`, `quake.cpp`, `duke.cpp` read the games' data from the card for the machines' own computers (a
+list of WAD files for LDoom; the folders `QUAKE2` and `DUKE3D` for LQuake and LDuke; `src/load.cpp` reads ahead).
+The game data is never part of the project: the user gets it (the shareware / demo files, or bought copies of the
+full games).
+
+## LAmiga: Kickstart, floppies, hard disk
+
+`src/amiga.cpp` (`../../LAmiga/10cl025/README.md`): the Kickstart from `AMIGA/KICK.ROM` into the core's memory
+(the user's bought copy: Hyperion's AmigaOS 3.2 / 3.1.4, Cloanto's Amiga Forever; or the free AROS ROM), the machine
+settings (AGA PAL, 68020 with turbo chip RAM, 2 MB chip + 24 MB fast RAM), floppy images (`.adf`, MFM tracks through
+Paula's SPI port; writes off until `amiga fwrite on`) and an IDE hard disk on an `.hdf` file (Gayle). Console:
+`amiga [reset|test|sum|watch|dbg|mem HH|cpu HH|chip HH|clear|ins NAME|kick NAME]`, `amiga eject`, `amiga hdf NAME`,
+`amiga mkhdf [MB]`, `amiga mkadf`, `amiga fwrite on|off`.
 
 ## LNext: tapes and Wi-Fi
 

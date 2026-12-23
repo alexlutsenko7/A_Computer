@@ -3,11 +3,11 @@
 
 INSTALL = dict(
     title='L — インストールガイド',
-    subtitle='SD カードから L ボードのマシンをインストール・アップデートする：ZX Spectrum 128K、Commodore 64、Atari 800XL / 130XE、Nintendo Entertainment System、Sega Mega Drive、ZX Spectrum Next、Doom、Quake II。2026 年 12 月 9 日版。',
+    subtitle='SD カードから L ボードのマシンをインストール・更新する：ZX Spectrum 128K、Commodore 64、Atari 800XL / 130XE、Nintendo Entertainment System、Sega Mega Drive、ZX Spectrum Next、Amiga 1200、Doom、Quake II、Duke Nukem 3D。2026 年 12 月 23 日版。',
     blocks=[
         ('h1', '1. このフォルダーの内容'),
         ('table', ['ファイル', '内容'], [
-            ['`MACHINES`', 'マシン、1 台につき 1 ファイル（`.LMC`）：LSpectrum、L64、LTari 800、LTari 130、LNES、LMega、LNext、LDoom、LQuake。フォルダーごと SD カードにコピーしてください。'],
+            ['`MACHINES`', 'マシン、1 台につき 1 ファイル（`.LMC`）：LSpectrum、L64、LTari 800、LTari 130、LNES、LMega、LNext、LDoom、LQuake、LDuke、LAmiga。フォルダーごと SD カードにコピーしてください。'],
             ['`ESP32_UPDATE`', 'ESP32 のファームウェア `LESP32.BIN`：フォルダー `v1` は最初の I/O ボード用、`v2` は 2 番目の I/O ボード用です。'],
             ['`MENU_UPDATE`', 'マシンメニュー本体：フォルダー `10cl025` の `LUPDATE.BIN`。'],
             ['`EN`、`SP`、`PT`、`DE`、`FR`、`UA`、`RU`、`CN`、`KR`、`JP`', '本ガイドとユーザーマニュアルの 10 言語版。'],
@@ -33,7 +33,8 @@ INSTALL = dict(
             ['インストール中に電源が切れた', 'その場所は **(empty)** と表示されます。マシンをインストールし直してください。メニューと他の 2 つの場所には影響しません。'],
             ['LNES や LMega は起動するがゲームの一覧が出ない', 'ESP32 に新しいファームウェアが必要です：4 章。'],
             ['LNext が起動しない', 'そのファイルがカードのフォルダー `ZXNEXT` に入っている必要があり（5 章）、ESP32 に新しいファームウェアが必要です（4 章）。'],
-            ['LDoom や LQuake がファイルを表示しない、またはすぐ止まる', '2 枚目の I/O ボード用の ESP32 ファームウェア（4 章）と、カード上のゲームのファイル（5 章）が必要です。'],
+            ['LDoom、LQuake、LDuke がファイルを表示しない、またはすぐ止まる', '2 枚目の I/O ボード用の ESP32 ファームウェア（4 章）と、カード上のゲームのファイル（5 章）が必要です。'],
+            ['LAmiga が **No Kickstart in AMIGA** と表示する', 'お持ちの Kickstart ROM を `KICK.ROM` という名前でフォルダー `AMIGA` にコピーしてください（5 章）。'],
         ], [40, 60]),
         ('note', 'マシンをインストールしても SD カード上のファイルは決して変わりません。L64 をインストールし直しても、入れておいた C64 の ROM は残ります（5 章）。'),
         ('h1', '4. アップデート'),
@@ -43,7 +44,7 @@ INSTALL = dict(
             '`ESP32_UPDATE/v1`（最初の I/O ボード：ESP32 は差し込み式の小さなボード）または `ESP32_UPDATE/v2`（2 番目の I/O ボード：ボード上に USB-C ソケット）から `LESP32.BIN` を取り出します。',
             'SD カードの最上位フォルダーにコピーし、カードを入れて電源を入れます。アップデートは自動で進みます。',
         ]),
-        ('p', 'LNES、LMega、LNext、LDoom、LQuake にはこのファームウェアが必要です：インストールする前に済ませてください。LDoom と LQuake は 2 枚目の I/O ボード（`v2`）でのみ動作します。'),
+        ('p', 'LNES、LMega、LNext、LDoom、LQuake、LDuke、LAmiga にはこのファームウェアが必要です：インストールする前に済ませてください。LDoom、LQuake、LDuke、LAmiga は 2 枚目の I/O ボード（`v2`）でのみ動作します。'),
         ('h2', 'マシンメニュー'),
         ('ol', [
             '`MENU_UPDATE/10cl025` から `LUPDATE.BIN` を取り出します。',
@@ -72,8 +73,10 @@ INSTALL = dict(
             ['LNext', '**Spectrum Next のファイル、一度だけ**（下記）', 'Spectrum Next で動くものすべて。フォルダー `ZXNEXT` から'],
             ['LDoom', 'なし', 'Doom の `.wad` ファイル。カードのどこでも'],
             ['LQuake', '**Quake II のファイル、一度だけ**（下記）', 'Quake II。フォルダー `QUAKE2` から'],
+            ['LDuke', '**ゲームのファイル `DUKE3D.GRP`、1 回だけ**（下記）', 'Duke Nukem 3D、フォルダー `DUKE3D` から'],
+            ['LAmiga', '**購入した Kickstart ROM、1 回だけ**（下記）', '.adf、.hdf：AmigaOS、ゲーム、プログラム'],
         ], [22, 38, 40]),
-        ('p', '**Doom** と **Quake II** のゲームデータも含まれていません：下記を参照してください。'),
+        ('p', '**Doom**、**Quake II**、**Duke Nukem 3D** のゲームデータ（他人に渡してよいのはシェアウェア版と体験版のファイルだけで、製品版のファイルはご自身で購入します）と、著作権があり**購入が必要な** Amiga の **Kickstart ROM** と **AmigaOS** も含まれていません。下記を参照してください。'),
         ('h2', 'Commodore 64 の ROM（一度だけ）'),
         ('p', 'C64 の内蔵プログラムには著作権があり、L には含まれていません。使用する権利のあるコピーを使ってください：ご自身が所有する C64 と 1541 から読み出したもの、またはライセンスされたものです。'),
         ('ol', [
@@ -89,14 +92,22 @@ INSTALL = dict(
             'マシンメニューで F12 を押して **LNext** をインストールし（3 章）、起動します。',
             '最初の起動時に、Next は映像を試験して設定を尋ね、それをカードに保存します。その後 NextZXOS のメニューが表示されます。',
         ]),
-        ('h2', 'Doom と Quake II（ゲームデータ）'),
+        ('h2', 'Doom、Quake II、Duke Nukem 3D（ゲームデータ）'),
         ('p', '**LDoom**：Doom の WAD ファイルをカードのどこかにコピーします：`DOOM1.WAD`（シェアウェア版、自由に配布可能）またはご自身の `DOOM.WAD`、`DOOM2.WAD` など。**LQuake** にはフォルダー `QUAKE2` が必要です：'),
         ('ol', [
             'SD カードにフォルダー `QUAKE2` を作り、その中にフォルダー `baseq2` を作ります。',
             '`pak0.pak` を `QUAKE2/baseq2` にコピーします：体験版のもの、または製品版の `pak0.pak`、`pak1.pak`、`pak2.pak`（インストールしたゲームのフォルダー `baseq2` から）。',
             'ゲームは自分でフォルダーを作れないので、次の空のフォルダーを作ってください：`QUAKE2/baseq2/save/current`、`QUAKE2/baseq2/save/save0`〜`save14`、`QUAKE2/baseq2/scrnshot`。',
         ]),
-        ('pre', 'SD カード（例）\n  MACHINES/    マシンファイル（.LMC）\n  ROMS/C64/    C64 の ROM ファイル 4 つ\n  Spectrum/    .tap .tzx .z80\n  C64/         .d64 .prg .t64 .tap .a64\n  Atari/       .atr .xex .car .a8s\n  NES/         .nes\n  MegaDrive/   .md .gen .bin .smd\n  ZXNEXT/      Spectrum Next のファイル\n  Doom/        .wad\n  QUAKE2/      Quake II のファイル'),
+        ('p', 'LDuke は 3D Realms の Duke Nukem 3D を独自のコンピューターで動かします。FPGA の描画ユニットがゲームの壁と床を、FM 音源チップが音楽を受け持ちます。**ゲームのデータは L に含まれていません：ご自身で用意してください。** それがファイル `DUKE3D.GRP` です。シェアウェア版のファイルはそのまま他人に渡してかまいませんが、製品版（バージョン 1.3D または Atomic Edition）のファイルはご自身で購入したものでなければなりません（たとえば GOG や Steam）。 SD カードにフォルダー `DUKE3D` を作り、`DUKE3D.GRP` をコピーします。'),
+        ('h2', 'Kickstart ROM（1 回だけ）：購入が必要です'),
+        ('p', 'Amiga の Kickstart ROM と AmigaOS には著作権があり、**L には含まれていません：購入する必要があります**。Hyperion Entertainment（A1200 用の Kickstart ROM ファイルが付属する AmigaOS 3.2 または 3.1.4）と Cloanto（Amiga Forever）が販売しています。ご自身の Amiga から読み出した Kickstart も使えます。無料の AROS ROM でもマシンは起動しますが、動くプログラムは少なくなります。'),
+        ('ol', [
+            'SD カードにフォルダー `AMIGA` を作り、Kickstart ROM を `KICK.ROM` という名前でコピーします（256 KB、512 KB または 1 MB）。Amiga Forever の ROM には、その横に専用のファイル `rom.key` が必要です。',
+            'フロッピーイメージ（`.adf`）と、あればハードディスクイメージ（`.hdf`）をフォルダー `AMIGA` にコピーします。',
+            'マシンメニューで F12 を押して **LAmiga** をインストールし（3 章）、起動します。Kickstart はすぐに読み込まれます。フロッピーもハードディスクもないと、Amiga はディスクを求める画面を表示します。',
+        ]),
+        ('pre', 'SD カード（例）\n  MACHINES/    マシンファイル（.LMC）\n  ROMS/C64/    C64 の ROM ファイル 4 つ\n  Spectrum/    .tap .tzx .z80\n  C64/         .d64 .prg .t64 .tap .a64\n  Atari/       .atr .xex .car .a8s\n  NES/         .nes\n  MegaDrive/   .md .gen .bin .smd\n  ZXNEXT/      Spectrum Next のファイル\n  Doom/        .wad\n  QUAKE2/      Quake II のファイル\n  DUKE3D/      DUKE3D.GRP\n  AMIGA/       KICK.ROM  .adf  .hdf'),
         ('p', 'フォルダー名は自由で、入れ子にもできます。ファイル一覧は 1 フォルダーあたり最大 320 項目を表示します（2 番目の I/O ボードでは 4,096 項目）。大きなコレクションはサブフォルダーに分けてください。'),
         ('h1', '6. かんたんな確認'),
         ('table', ['操作', '表示されるもの'], [
@@ -109,6 +120,8 @@ INSTALL = dict(
             ['マシンで **F8**', '画面が 60 Hz と 50 Hz で切り替わる'],
             ['**LDoom** を起動', 'WAD ファイルの一覧が開く'],
             ['**LQuake** を起動', 'Quake II のメインメニュー'],
+            ['**LDuke** を起動', 'Duke Nukem 3D のオープニング'],
+            ['**LAmiga** を起動', 'Kickstart が読み込まれ、AmigaOS がハードディスクイメージから起動'],
         ], [45, 55]),
         ('p', 'そのほかのすべて——キー、メニュー、ジョイスティック、ロードとセーブ——は同じフォルダーの **ユーザーマニュアル** に記載しています。'),
     ])

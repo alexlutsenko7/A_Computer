@@ -1,7 +1,7 @@
 # LQuake — Quake II on the 10CL025 (10CL025 only)
 
 id Software's Quake II (version 3.19, `QUAKE2/`, unchanged) on LDoom's machine (`LDoom/10cl025`) with an RV32IMF
-CPU and four drawing units in the FPGA. Started 2026-12-07; **runs on hardware since 2026-12-08** (the demo plays with all four units; played by hand: not yet).
+CPU and four drawing units in the FPGA. Started 2026-12-07; **runs on hardware since 2026-12-08**, played on the board (user).
 
 - CPU: VexRiscv RV32IMF (`VEXRISCV/VexRiscvLQ.v`), 8 KB instruction and data caches, **66 MHz**.
 - SDRAM side: 132 MHz, CAS latency 3 (LMega's `md_sdram.v`, unchanged), LDoom's bus scheme (CPU at half the SDRAM clock).

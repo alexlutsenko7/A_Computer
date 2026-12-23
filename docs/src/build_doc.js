@@ -68,7 +68,7 @@ const stepOf = ref => t => new Paragraph({ numbering: { reference: ref, level: 0
 
 const C = [];
 C.push(new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: "L — build and install", bold: true, size: 44, font: FONT, color: "1F3864" })] }));
-C.push(new Paragraph({ spacing: { after: 240 }, children: [new TextRun({ text: "From the sources to a working board: the FPGA images, the one .jic file, the machine files, the ESP32 firmware, the SD card and the ROMs (state of 20 November 2026)", size: 21, font: FONT, color: "595959" })] }));
+C.push(new Paragraph({ spacing: { after: 240 }, children: [new TextRun({ text: "From the sources to a working board: the FPGA images, the one .jic file, the machine files, the ESP32 firmware, the SD card and the ROMs (state of 23 December 2026)", size: 21, font: FONT, color: "595959" })] }));
 
 // ------------------------------------------------------------------ 1
 C.push(h1("1. What goes where"));
@@ -90,9 +90,13 @@ C.push(table([1500, 2700, 1560, 3600], ["Machine", "What it is", "Core boards", 
   ["**LNES**", "Nintendo Entertainment System (NTSC)", "EP4CE15, 10CL025", "None: a game is loaded into the SDRAM"],
   ["**LMega**", "Sega Mega Drive / Genesis", "**10CL025 only**", "None: a game is loaded into the SDRAM"],
   ["**LNext**", "ZX Spectrum Next", "**10CL025 only**", "None in the flash: the Next starts from its own files on the SD card (folder `ZXNEXT`)"],
+  ["**LDoom**", "Doom on a VexRiscv RV32IM computer", "**10CL025 only**", "Its program (`ldoom_rom.hex`) in its ROM area; the game data (a WAD file) is **not included**: the user's own"],
+  ["**LQuake**", "Quake II on an RV32IMF computer with four drawing units", "**10CL025 only**", "Its program (`lquake_rom.hex`) in its ROM area; the game data (pak files, folder `QUAKE2`) is **not included**"],
+  ["**LDuke**", "Duke Nukem 3D on LQuake's computer with a drawing unit and an OPL2", "**10CL025 only**", "Its program (`lduke_rom.hex`) in its ROM area; the game data (`DUKE3D.GRP`, folder `DUKE3D`) is **not included**"],
+  ["**LAmiga**", "Amiga 1200 (Minimig-AGA, TG68K)", "**10CL025 only**", "None in the flash: the ESP32 loads the Kickstart from the card (`AMIGA/KICK.ROM`); **not included, it must be bought**"],
 ]));
 C.push(gap());
-C.push(p("LMega (about 17,600 logic elements) and LNext (about 18,800, and every block RAM of the FPGA) do not fit the EP4CE15 (15,408 logic elements): they exist for the 10CL025 board only."));
+C.push(p("LMega (about 17,600 logic elements) and LNext (about 18,800, and every block RAM of the FPGA) do not fit the EP4CE15 (15,408 logic elements): they exist for the 10CL025 board only, as do LDoom (about 9,600), LQuake (22,100), LDuke (17,400) and LAmiga (23,100)."));
 
 C.push(h2("Flash layout"));
 C.push(table([1700, 1700, 5960], ["Address", "Size", "Contents"], [
@@ -109,7 +113,7 @@ C.push(gap());
 C.push(p("The flash holds the menu and **three positions of 2 MB**. A position is one machine: its bitstream in the first megabyte, its ROM area in the second. Which machine sits in a position is not fixed: `L.jic` puts LSpectrum, L64 and LTari 800 there, and every machine is also a **machine file** (`.LMC`) that the menu installs from the SD card into a position you choose (section 7)."));
 C.push(p("A ROM area starts with the machine's **info sector** (4 KB); the ROM image follows at + 0x1000:"));
 C.push(table([1700, 7660], ["Offset", "Contents"], [
-  ["0x00", "Tag `A5 5A <machine byte> <its complement>`: 18 = LSpectrum, 24 = L64, 42 = LTari (both models), 66 = LNES, 3C = LMega, 7E = LNext"],
+  ["0x00", "Tag `A5 5A <machine byte> <its complement>`: 18 = LSpectrum, 24 = L64, 42 = LTari (both models), 66 = LNES, 3C = LMega, 7E = LNext, 5A = LDoom, 99 = LQuake, C3 = LDuke, E7 = LAmiga"],
   ["0x04", "Core ID, 4 bytes, high byte first"],
   ["0x08", "Core board (1 = EP4CE15, 2 = 10CL025); 0x09 flags (bit 0: the ROMs are the user's own, installed by the ESP32)"],
   ["0x10", "The menu line, 29 characters"],
@@ -183,7 +187,7 @@ C.push(p("Programming the .jic also clears the C64 ROMs in the flash; the ESP32 
 C.push(p("For development, a single machine's `.sof` can be loaded straight into the FPGA over JTAG (it is lost at power-off). The flash is not touched; KEY1 then goes to the menu in the flash. The machine finds its ROMs only if it is also installed in a position (its tag)."));
 
 C.push(h2("3.4 The Cyclone 10 LP core board (10CL025)"));
-C.push(p("The second core board, QMTECH's 10CL025YU256I7G, has the same size and headers, the same SDRAM and flash. Its projects are in the `10cl025/` subfolders. For AMenu, LSpectrum, L64, LTari and LNES they hold only the Quartus project and its outputs: the sources, the `.sdc` and the ROM images are those of `ep4_ce15/`. LMega and LNext exist for this board only; their `10cl025/` folders hold everything, and their `.qsf` files are written by hand with the same pins."));
+C.push(p("The second core board, QMTECH's 10CL025YU256I7G, has the same size and headers, the same SDRAM and flash. Its projects are in the `10cl025/` subfolders. For AMenu, LSpectrum, L64, LTari and LNES they hold only the Quartus project and its outputs: the sources, the `.sdc` and the ROM images are those of `ep4_ce15/`. LMega, LNext, LDoom, LQuake, LDuke and LAmiga exist for this board only; their `10cl025/` folders hold everything, and their `.qsf` files are written by hand with the same pins."));
 C.push(code([
   "python3 tools/mk_10cl025_qsf.py                                        # makes the generated 10cl025/*.qsf from the ep4_ce15 ones",
   "cd AMenu/10cl025     && quartus_sh --flow compile AMenu",
@@ -194,6 +198,10 @@ C.push(code([
   "cd LNES/10cl025      && quartus_sh --flow compile LNES",
   "cd LMega/10cl025     && quartus_sh --flow compile LMega",
   "cd LNext/10cl025     && quartus_sh --flow compile LNext",
+  "cd LDoom/10cl025     && quartus_sh --flow compile LDoom                # the programs (sw/) first: see the machines' README.md",
+  "cd LQuake/10cl025    && quartus_sh --flow compile LQuake",
+  "cd LDuke/10cl025     && quartus_sh --flow compile LDuke",
+  "cd LAmiga/10cl025    && quartus_sh --flow compile LAmiga",
   "cd AMenu/10cl025     && python3 ../ep4_ce15/tools/mk_flash.py          # -> L.cof, output_files/L.jic, output_files/machines/*_10cl025.LMC",
   "cd AMenu/10cl025     && python3 ../ep4_ce15/tools/mk_update.py         # -> output_files/LUPDATE.BIN for the 10CL025",
 ]));
@@ -203,7 +211,7 @@ C.push(b("LNext: after a change in `ZXNEXT/`, run `python3 tools/mk_c10_files.py
 C.push(b("The board has one user key (KEY0). KEY1 is on header U7 pin 7 (ball G1) with a weak pull-up, where a button to ground can be wired; the board's nCONFIG button also returns to the machine menu."));
 C.push(b("**An `L.jic` or `LUPDATE.BIN` is for one core board only.** The update file has no board mark: the file of the other board would leave the FPGA without a valid image, and the board would need the USB-Blaster and its own `L.jic`. Machine files carry their board: the menu lists only the ones made for its own board."));
 C.push(b("Pins: `docs/BOARD_PINOUT.md`. Flash layout and addresses are the same on both boards."));
-C.push(b("**State of 21 November 2026:** the 10CL025 board with I/O board revision 2 runs the menu, LSpectrum, L64 and LTari; LNES and LMega had their first runs on it (18 November). LNext runs from its position in the flash with NextZXOS from the card's folder `ZXNEXT`; its tape player and its Wi-Fi (section 6.5) are new and little tested."));
+C.push(b("**State of 23 December 2026:** every machine of the 10CL025 board (menu, LSpectrum, L64, LTari, LNES, LMega, LNext, LDoom, LQuake, LDuke, LAmiga) has been tested on the board with I/O board revision 2 and the `ESP32/v2` firmware; LAmiga starts AmigaOS 3.2 from an SD card hard disk image."));
 
 // ------------------------------------------------------------------ 4
 C.push(h1("4. The ESP32 firmware"));
@@ -216,6 +224,8 @@ C.push(table([2300, 2200, 4860], ["Core ID", "Image", "What the firmware does th
   ["4E450001", "LNES", "File list, cartridges into the SDRAM, battery RAM files"],
   ["4D440001", "LMega", "File list, cartridges into the SDRAM, battery RAM files"],
   ["4E580001", "LNext", "The Next's SD card: sectors between the card and the FPGA"],
+  ["444D0001, 51320001, 444B0001", "LDoom, LQuake, LDuke", "The games' files from the card (`doom.cpp`, `quake.cpp`, `duke.cpp`); I/O board revision 2 only"],
+  ["414D0001", "LAmiga", "Kickstart into the SDRAM, floppy drive (ADF), IDE hard disk (HDF) (`amiga.cpp`); revision 2 only"],
 ]));
 C.push(gap());
 C.push(table([2300, 3500, 3560], ["", "I/O board revision 1", "I/O board revision 2"], [
@@ -249,6 +259,8 @@ C.push(table([2400, 1300, 5660], ["File name starts with", "Size", "Typical file
 ]));
 C.push(gap());
 C.push(stepOf("card")("For LNext, make the folder **/ZXNEXT/** (the card must be FAT32) and copy the Spectrum Next distribution into it as it comes: `TBBLUE.FW`, the folders `machines`, `nextzxos` and the rest (https://www.specnext.com/latestdistro/). These files are not part of the project."));
+C.push(stepOf("card")("For LDoom, LQuake and LDuke, the game data, which is **not part of the project: you get it yourself**. Only the shareware / demo files may be passed on (`DOOM1.WAD`, the Quake II demo's `pak0.pak`, the shareware `DUKE3D.GRP`); the full games' files must be your own, bought copies (for example GOG or Steam). A WAD file anywhere on the card; **/QUAKE2/baseq2/** with the pak files and the empty folders `save/current`, `save/save0` ... `save14` and `scrnshot`; **/DUKE3D/** with `DUKE3D.GRP`."));
+C.push(stepOf("card")("For LAmiga, make the folder **/AMIGA/** and copy the Kickstart ROM into it as `KICK.ROM` (256 KB, 512 KB or 1 MB; an Amiga Forever ROM needs its `rom.key` beside it). **The Kickstart and AmigaOS are copyrighted and must be bought**: Hyperion Entertainment (AmigaOS 3.2 or 3.1.4, with the Kickstart ROM files) or Cloanto (Amiga Forever); or read from an Amiga you own. Floppy images (`.adf`) and a hard disk image (`.hdf`) go into the same folder."));
 C.push(stepOf("card")("Put games anywhere on the card, in folders as you like (up to 320 entries per folder; 4,096 on I/O board revision 2). Saved tapes and snapshots are written into the folder the file list is in."));
 C.push(table([2400, 6960], ["Machine", "Files"], [
   ["LSpectrum", ".tap .tzx (tapes), .z80 (snapshots)"],
@@ -257,6 +269,8 @@ C.push(table([2400, 6960], ["Machine", "Files"], [
   ["LNES", ".nes (cartridges; battery RAM in `NAMEhhhh.SAV` beside the game)"],
   ["LMega", ".md .gen .bin .smd (cartridges up to 4 MB; battery RAM as LNES)"],
   ["LNext", "Whatever the Spectrum Next runs, inside the folder `ZXNEXT` (the Next's drive C:)"],
+  ["LDoom, LQuake, LDuke", ".wad (anywhere); the folders `QUAKE2` and `DUKE3D`"],
+  ["LAmiga", ".adf (floppies), .hdf (hard disk), in the folder `AMIGA` with `KICK.ROM`"],
 ]));
 C.push(gap());
 C.push(p("The card can be inserted or changed at any time (the file list reads it again). LSpectrum and LTari need nothing on the card to start; their ROMs are in the flash."));
@@ -270,6 +284,9 @@ C.push(code([
   "│       ├── chargen-901225-01.bin",
   "│       └── dos1541-325302-01+901229-05.bin",
   "├── ZXNEXT/            the Spectrum Next distribution (TBBLUE.FW, machines/, nextzxos/ ...)",
+  "├── QUAKE2/baseq2/     Quake II's pak files and save folders (yours)",
+  "├── DUKE3D/            DUKE3D.GRP (yours)",
+  "├── AMIGA/             KICK.ROM (bought), .adf, .hdf",
   "├── Spectrum/ ...      (.tap .tzx .z80, any folder names)",
   "├── C64/ ...           (.d64 .prg .t64 .tap .a64)",
   "├── Atari/ ...         (.atr .xex .car .a8s)",
@@ -298,7 +315,11 @@ C.push(b("AltirraOS and Altirra BASIC (free replacement ROMs, `LTari/ep4_ce15/ro
 C.push(b("LTari 800 and LTari 130 are two revisions of one project and two machine files with the same tag; each takes one position."));
 C.push(h2("6.4 LNES and LMega"));
 C.push(b("The consoles have no system ROM: their ROM areas hold only the info sector, and the machines do not read the flash. A game is a cartridge file that the ESP32 writes into the SDRAM (`ESP32/vN/src/nes.cpp`, `md.cpp`); the list of games opens when the machine starts."));
-C.push(h2("6.5 LNext"));
+C.push(h2("6.5 LDoom, LQuake, LDuke"));
+C.push(b("Their ROM areas hold the machines' programs (Doom, Quake II, Duke Nukem 3D compiled for their RISC-V CPUs), which the boot ROM copies into the SDRAM. The game data comes from the card through the ESP32 and is never part of the project."));
+C.push(h2("6.6 LAmiga"));
+C.push(b("No ROM in the flash: at every start the ESP32 holds the 68020, writes the user's Kickstart (`AMIGA/KICK.ROM`, bought from Hyperion Entertainment or Cloanto, or read from an Amiga the user owns) into the SDRAM at 0xF80000, and lets the CPU go. The free AROS ROM works the same way. Details: `LAmiga/10cl025/README.md`."));
+C.push(h2("6.7 LNext"));
 C.push(b("A Spectrum Next has no ROMs of its own: a small boot ROM inside the core loads `TBBLUE.FW` from the SD card, which loads the ROMs and NextZXOS from the card too. They come from the Spectrum Next distribution in the card's folder `ZXNEXT` (section 5)."));
 C.push(b("The card is on the ESP32. The core talks to an SD card made of logic, and the ESP32 moves the 512-byte sectors between it and the real card (`ESP32/vN/src/next.cpp`). It shows the Next the folder `ZXNEXT` as the card's root directory, so the Next's `C:/` is that folder. The machine is held in reset until the ESP32 has found the card."));
 C.push(b("**Tapes:** for the 48K and 128K machines inside the Next the ESP32 plays TAP and TZX files into the core's EAR input (F12 list, F7 stop, F11 pause), as on LSpectrum. LNext has no block RAM left, so the player's command memory (128 commands) shares one block with the UART's receive memory (`LNext/10cl025/rtl/next_loader.v`). The player follows the CPU speed up to 14 MHz; at 28 MHz tapes do not load."));
@@ -333,7 +354,7 @@ C.push(table([3000, 6360], ["Situation", "What happens"], [
 C.push(gap());
 C.push(p("The file is a 256-byte header (\"LUPDATE1\", the image length, its CRC-32, the end of the menu's area and the label shown during the update) followed by the menu's flash image. The ESP32 code is `ESP32/vN/src/update.cpp`; its PC tests (`ESP32_test/vN/test/update_test.cpp` and `machine_test.cpp`, part of `run_host_test.sh`) run updates and installs against a flash model, including power cuts."));
 C.push(h2("7.3 Updating the ESP32 (LESP32.BIN)"));
-C.push(p("Copy `LESP32.BIN` (section 4; the file of your I/O board revision) to the root folder of the card and switch the board on: the running firmware writes it into its other program slot, deletes the file and restarts. It is handled before `LUPDATE.BIN`, so both files can be on the card together. LNES, LMega and LNext need a firmware that knows them."));
+C.push(p("Copy `LESP32.BIN` (section 4; the file of your I/O board revision) to the root folder of the card and switch the board on: the running firmware writes it into its other program slot, deletes the file and restarts. It is handled before `LUPDATE.BIN`, so both files can be on the card together. LNES, LMega, LNext, LDoom, LQuake, LDuke and LAmiga need a firmware that knows them."));
 C.push(h2("7.4 The public download"));
 C.push(p("`tools/make_github.py` builds the public copy of the project. Its folder `INSTALL/` holds what a user needs: `MACHINES/` (the machine files of both core boards; the names carry the board), `MENU_UPDATE/<board>/LUPDATE.BIN`, `ESP32_UPDATE/<v1|v2>/LESP32.BIN`, and the Installation Guide and User Manual as PDF in ten languages."));
 

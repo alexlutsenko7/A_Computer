@@ -76,6 +76,9 @@ MACHINES = [
     # the next one that reads the same in both bit orders
     ('LDuke', 'LDuke', 'LDuke', 0xC3, 0x444B0001, ('LDuke', 'Duke Nukem 3D'), 'LDuke/10cl025/lduke_rom.hex', 0,
      ('10cl025',)),
+    # the Amiga 1200 (Minimig-AGA): no ROMs in the flash, the ESP32 loads the user's Kickstart from the SD card's
+    # folder AMIGA into the SDRAM. Tag byte E7: the next one that reads the same in both bit orders
+    ('LAmiga', 'LAmiga', 'LAmiga', 0xE7, 0x414D0001, ('LAmiga', 'Amiga 1200'), None, 0, ('10cl025',)),
 ]
 # the machines of L.jic, position 1 to 3
 INSTALLED = ('LSpectrum', 'L64', 'LTari800')

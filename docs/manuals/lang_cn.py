@@ -3,11 +3,11 @@
 
 INSTALL = dict(
     title='L — 安装指南',
-    subtitle='从 SD 卡安装和更新 L 板卡上的机器：ZX Spectrum 128K、Commodore 64、Atari 800XL / 130XE、Nintendo Entertainment System、Sega Mega Drive、ZX Spectrum Next、Doom 和 Quake II。2026 年 12 月 9 日版。',
+    subtitle='从 SD 卡安装和更新 L 板卡的机器：ZX Spectrum 128K、Commodore 64、Atari 800XL / 130XE、Nintendo Entertainment System、Sega Mega Drive、ZX Spectrum Next、Amiga 1200、Doom、Quake II 和 Duke Nukem 3D。2026 年 12 月 23 日版。',
     blocks=[
         ('h1', '1. 本文件夹的内容'),
         ('table', ['文件', '内容'], [
-            ['`MACHINES`', '机器，每台一个文件（`.LMC`）：LSpectrum、L64、LTari 800、LTari 130、LNES、LMega、LNext、LDoom、LQuake。请把整个文件夹复制到 SD 卡。'],
+            ['`MACHINES`', '机器，每台一个文件（`.LMC`）：LSpectrum、L64、LTari 800、LTari 130、LNES、LMega、LNext、LDoom、LQuake、LDuke、LAmiga。请把整个文件夹复制到 SD 卡。'],
             ['`ESP32_UPDATE`', 'ESP32 的固件 `LESP32.BIN`：文件夹 `v1` 用于第一版 I/O 板，`v2` 用于第二版。'],
             ['`MENU_UPDATE`', '机器菜单本身：文件夹 `10cl025` 中的 `LUPDATE.BIN`。'],
             ['`EN`、`SP`、`PT`、`DE`、`FR`、`UA`、`RU`、`CN`、`KR`、`JP`', '本指南和用户手册的十种语言版本。'],
@@ -33,7 +33,8 @@ INSTALL = dict(
             ['安装过程中断电', '该位置显示 **(empty)**。重新安装这台机器即可。菜单和另外两个位置不受影响。'],
             ['LNES 或 LMega 能启动，但不显示游戏列表', 'ESP32 需要较新的固件：第 4 节。'],
             ['LNext 无法启动', '它的文件必须位于卡上的 `ZXNEXT` 文件夹中（第 5 节），并且 ESP32 需要较新的固件（第 4 节）。'],
-            ['LDoom 或 LQuake 不显示文件或立即停止', '它们需要第二块 I/O 板的 ESP32 固件（第 4 节），并且卡上要有它们的游戏文件（第 5 节）。'],
+            ['LDoom、LQuake 或 LDuke 不显示文件或立即停止', '它们需要第二块 I/O 板的 ESP32 固件（第 4 节），并且卡上要有它们的游戏文件（第 5 节）。'],
+            ['LAmiga 显示 **No Kickstart in AMIGA**', '把您的 Kickstart ROM 以 `KICK.ROM` 为名复制到文件夹 `AMIGA`（第 5 节）。'],
         ], [40, 60]),
         ('note', '安装机器绝不会改动 SD 卡上的文件。重新安装 L64 会保留您放入的 C64 ROM（第 5 节）。'),
         ('h1', '4. 更新'),
@@ -43,7 +44,7 @@ INSTALL = dict(
             '从 `ESP32_UPDATE/v1`（第一版 I/O 板：ESP32 是一块插接的小板）或 `ESP32_UPDATE/v2`（第二版 I/O 板：板上有 USB-C 插座）中取出 `LESP32.BIN`。',
             '把它复制到 SD 卡的根目录，插入卡并开机。更新会自动进行。',
         ]),
-        ('p', 'LNES、LMega、LNext、LDoom 和 LQuake 需要这个固件：请在安装它们之前完成更新。LDoom 和 LQuake 只能配合第二块 I/O 板（`v2`）使用。'),
+        ('p', 'LNES、LMega、LNext、LDoom、LQuake、LDuke 和 LAmiga 需要这个固件：请在安装它们之前完成更新。LDoom、LQuake、LDuke 和 LAmiga 只能配合第二块 I/O 板（`v2`）使用。'),
         ('h2', '机器菜单'),
         ('ol', [
             '从 `MENU_UPDATE/10cl025` 中取出 `LUPDATE.BIN`。',
@@ -72,8 +73,10 @@ INSTALL = dict(
             ['LNext', '**Spectrum Next 的文件，只需一次**（见下）', 'Spectrum Next 能运行的一切，来自 `ZXNEXT` 文件夹'],
             ['LDoom', '无', 'Doom 的 `.wad` 文件，放在卡上任意位置'],
             ['LQuake', '**Quake II 的文件，只需一次**（见下文）', 'Quake II，来自 `QUAKE2` 文件夹'],
+            ['LDuke', '**游戏文件 `DUKE3D.GRP`，一次**（见下文）', 'Duke Nukem 3D，来自文件夹 `DUKE3D`'],
+            ['LAmiga', '**购买的 Kickstart ROM，一次**（见下文）', '.adf、.hdf：AmigaOS、游戏、程序'],
         ], [22, 38, 40]),
-        ('p', '**Doom** 和 **Quake II** 的游戏数据同样不包括在内：见下文。'),
+        ('p', '同样不包括在内的有：**Doom**、**Quake II** 和 **Duke Nukem 3D** 的游戏数据（只有共享版和演示版的文件可以转给他人；完整版的文件由您自行购买），以及 Amiga 的 **Kickstart ROM** 和 **AmigaOS**，它们受版权保护，**必须购买**。见下文。'),
         ('h2', 'Commodore 64 的 ROM（只需一次）'),
         ('p', 'C64 的内置程序受版权保护，不属于 L 的一部分。请使用您有权使用的副本：从您自己拥有的 C64 和 1541 中读出的，或获得授权的。'),
         ('ol', [
@@ -89,14 +92,22 @@ INSTALL = dict(
             '在机器菜单中用 F12 安装 **LNext**（第 3 节）并启动它。',
             '首次启动时，Next 会测试画面并询问设置；设置保存在卡上。随后 NextZXOS 显示其菜单。',
         ]),
-        ('h2', 'Doom 和 Quake II（游戏数据）'),
+        ('h2', 'Doom、Quake II 和 Duke Nukem 3D（游戏数据）'),
         ('p', '**LDoom**：把 Doom 的 WAD 文件复制到卡上任意位置：`DOOM1.WAD`（共享软件版，可自由分发）或您自己的 `DOOM.WAD`、`DOOM2.WAD` 等。**LQuake** 需要 `QUAKE2` 文件夹：'),
         ('ol', [
             '在 SD 卡上建立 `QUAKE2` 文件夹，并在其中建立 `baseq2` 文件夹。',
             '把 `pak0.pak` 复制到 `QUAKE2/baseq2`：演示版的，或者您完整版游戏的 `pak0.pak`、`pak1.pak` 和 `pak2.pak`（来自已安装游戏的 `baseq2` 文件夹）。',
             '建立以下空文件夹，因为游戏自己不能建立文件夹：`QUAKE2/baseq2/save/current`、`QUAKE2/baseq2/save/save0` 至 `save14`，以及 `QUAKE2/baseq2/scrnshot`。',
         ]),
-        ('pre', 'SD 卡（示例）\n  MACHINES/    机器文件（.LMC）\n  ROMS/C64/    四个 C64 ROM 文件\n  Spectrum/    .tap .tzx .z80\n  C64/         .d64 .prg .t64 .tap .a64\n  Atari/       .atr .xex .car .a8s\n  NES/         .nes\n  MegaDrive/   .md .gen .bin .smd\n  ZXNEXT/      Spectrum Next 的文件\n  Doom/        .wad\n  QUAKE2/      Quake II 的文件'),
+        ('p', 'LDuke 在一台独立的电脑上运行 3D Realms 的 Duke Nukem 3D，FPGA 中的绘图单元负责游戏的墙壁和地面，FM 音源芯片负责音乐。**游戏数据不属于 L：由您自行获取。** 它就是文件 `DUKE3D.GRP`。共享版的文件可以原样转给他人；完整版（1.3D 版或 Atomic Edition）的文件必须是您自己购买的副本（例如来自 GOG 或 Steam）。 在 SD 卡上建立文件夹 `DUKE3D`，把 `DUKE3D.GRP` 复制进去。'),
+        ('h2', 'Kickstart ROM（一次）：必须购买'),
+        ('p', 'Amiga 的 Kickstart ROM 和 AmigaOS 受版权保护，**不属于 L：您必须购买**。它们由 Hyperion Entertainment（AmigaOS 3.2 或 3.1.4，附带 A1200 的 Kickstart ROM 文件）和 Cloanto（Amiga Forever）出售。也可以使用从您自己的 Amiga 读出的 Kickstart。免费的 AROS ROM 也能启动这台机器，但能运行的程序较少。'),
+        ('ol', [
+            '在 SD 卡上建立文件夹 `AMIGA`，把 Kickstart ROM 以 `KICK.ROM` 为名复制进去（256 KB、512 KB 或 1 MB）。Amiga Forever 的 ROM 旁边需要有它的文件 `rom.key`。',
+            '把您的软盘映像（`.adf`）以及硬盘映像（`.hdf`，如果有）复制到文件夹 `AMIGA`。',
+            '在机器菜单中用 F12 安装 **LAmiga**（第 3 节）并启动。Kickstart 片刻即载入。没有软盘和硬盘时，Amiga 显示要求插入磁盘的画面。',
+        ]),
+        ('pre', 'SD 卡（示例）\n  MACHINES/    机器文件（.LMC）\n  ROMS/C64/    四个 C64 ROM 文件\n  Spectrum/    .tap .tzx .z80\n  C64/         .d64 .prg .t64 .tap .a64\n  Atari/       .atr .xex .car .a8s\n  NES/         .nes\n  MegaDrive/   .md .gen .bin .smd\n  ZXNEXT/      Spectrum Next 的文件\n  Doom/        .wad\n  QUAKE2/      Quake II 的文件\n  DUKE3D/      DUKE3D.GRP\n  AMIGA/       KICK.ROM  .adf  .hdf'),
         ('p', '文件夹可以任意命名，也可以嵌套。文件列表中每个文件夹最多显示 320 个条目（第二版 I/O 板为 4096 个），因此请把大量文件分放到子文件夹中。'),
         ('h1', '6. 快速检查'),
         ('table', ['操作', '应看到'], [
@@ -109,6 +120,8 @@ INSTALL = dict(
             ['在机器中按 **F8**', '画面在 60 Hz 与 50 Hz 之间切换'],
             ['启动 **LDoom**', '打开 WAD 文件列表'],
             ['启动 **LQuake**', 'Quake II 的主菜单'],
+            ['启动 **LDuke**', 'Duke Nukem 3D 的片头'],
+            ['启动 **LAmiga**', '载入 Kickstart；AmigaOS 从硬盘映像启动'],
         ], [45, 55]),
         ('p', '其他所有内容——按键、菜单、摇杆、加载与保存——请参阅同一文件夹中的 **用户手册**。'),
     ])

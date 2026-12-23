@@ -30,11 +30,15 @@ listed below; their licence texts and copyright headers are kept in the files.
 | **Mega Drive VDP** (MiSTer Genesis core) | LMega (video chip) | BSD-style | no |
 | **ZX Spectrum Next core** (MiSTer port; includes its Z80N, sound chips, video) | LNext (the whole machine) | **GPL-3** | no; two files are rebuilt from the unchanged ones (`LNext/10cl025/tools/mk_c10_files.py`), `next_sdram.v` follows the port's SDRAM controller (GPL-2 or later) |
 | **SD card of logic** (`sd_card.sv`, MiSTer framework) | LNext | LGPL-3 | no |
-| **VexRiscv** RISC-V CPU (`VEXRISCV/`) | LDoom (RV32IM), LQuake (RV32IMF) | MIT | no (LQuake's is generated with our options, `GenLQuake.scala`) |
-| **jtopl2** OPL2 (`JTOPL/`) | LDoom (music) | **GPL-3** | no |
+| **VexRiscv** RISC-V CPU (`VEXRISCV/`) | LDoom (RV32IM), LQuake and LDuke (RV32IMF) | MIT | no (LQuake's is generated with our options, `GenLQuake.scala`) |
+| **jtopl2** OPL2 (`JTOPL/`) | LDoom, LDuke (music) | **GPL-3** | no |
+| **Minimig-AGA** (MiST port, `MINIMIG/`) | LAmiga (the Amiga 1200's chipset) | **GPL-3 or later** | no |
+| **TG68K** 68000 / 68020 CPU (`MINIMIG/rtl/tg68k/`) | LAmiga | LGPL-3 | no |
 | **Doom** linuxdoom-1.10 (`DOOM/`, id Software) | LDoom's program | **GPL-2** | no (our system layer replaces the system-specific files) |
 | **Quake II** 3.19 (`QUAKE2/`, id Software) | LQuake's program | **GPL-2 or later** | six files as changed copies in `LQuake/10cl025/sw/patched/` |
-| Doom WAD files, Quake II pak files | LDoom, LQuake | (c) id Software | **not included** (the user's own; the shareware `DOOM1.WAD` and the demo's `pak0.pak` may be shared unchanged) |
+| **Chocolate Duke Nukem 3D** (`DUKE3D/`: 3D Realms, Apogee Software, Fabien Sanglard and contributors) | LDuke's program | **GPL-2 or later**; the Build engine: Ken Silverman's Build licence (`DUKE3D/BUILDLIC.TXT`, no commercial use) | five files as changed copies in `LDuke/10cl025/sw/patched/` |
+| Doom WAD files, Quake II pak files, Duke Nukem 3D GRP files | LDoom, LQuake, LDuke | (c) id Software, 3D Realms | **not included** (section 3: the user gets them; the shareware `DOOM1.WAD`, the demo's `pak0.pak` and the shareware `DUKE3D.GRP` may be shared unchanged) |
+| Amiga Kickstart ROM, AmigaOS | LAmiga | (c) Cloanto / Hyperion Entertainment | **not included** (section 3: bought by the user) |
 | **VIC-II Kawari** | L64 (video chip) | **GPL-3** | small, marked `// L64:` |
 | **SID** 6581 / 8580 | L64 (sound) | CERN-OHL-S v2 (`sid_dac`, `sid_filter`) + GPL-2 or later (rest) | no |
 | **CIA** 6526 (`mos6526.v`) | L64 (2 CIAs) | GPL-2 or later (MiSTer C64 core) | small, marked `// L64:` |
@@ -50,7 +54,7 @@ listed below; their licence texts and copyright headers are kept in the files.
 | KiCad library footprints | I/O board (`Extra_PCB_CycloneIV.pretty/`: D-Sub 15 HD, pin headers) | CC-BY-SA 4.0 + KiCad library exception (the board design and its Gerbers are not bound) | adapted (CONNFLY DS1038 pins, rows swapped, keyboard module) |
 
 **What GPL / CERN-OHL-S mean for the bitstreams:** the L64 image contains GPL-3 and CERN-OHL-S parts, the
-LSpectrum image contains JT49 (GPL-3), the LMega image contains fx68k, jt12 and jt89 (GPL-3), the LNext image is the Spectrum Next core (GPL-3) and the LDoom image contains jtopl2 (GPL-3). The LDoom and LQuake programs (`ldoom_rom.hex`, `lquake_rom.hex`, in their machine files) are built from Doom (GPL-2) and Quake II (GPL-2 or later): their complete source is this repository too. LNES contains no GPL part.
+LSpectrum image contains JT49 (GPL-3), the LMega image contains fx68k, jt12 and jt89 (GPL-3), the LNext image is the Spectrum Next core (GPL-3), the LDoom and LDuke images contain jtopl2 (GPL-3) and the LAmiga image is Minimig-AGA (GPL-3 or later) with TG68K (LGPL-3). The LDoom, LQuake and LDuke programs (`ldoom_rom.hex`, `lquake_rom.hex`, `lduke_rom.hex`, in their machine files) are built from Doom (GPL-2), Quake II (GPL-2 or later) and Chocolate Duke Nukem 3D (GPL-2 or later, with the Build engine under Ken Silverman's licence, which forbids commercial use): their complete source is this repository too. LNES contains no GPL part.
 LMega's bus logic (`md_system.sv`) follows the MiSTer Genesis core's system module and repeats its BSD-style notice. Whoever passes on those `.sof` files or `L.jic` must make the complete
 corresponding source available, which this repository is. The MIT files stay MIT; the combined images are
 distributed under the terms of the strongest licence they contain.
@@ -86,6 +90,11 @@ interrupts rewritten by slingshot"). No header; GPL (2 or later) as part of that
 
 **VIA 6522** — `L64/ep4_ce15/rtl/via/iecdrv_via6522.vhd`. By Gideon Zweijtzer, from the MiSTer C64 core
 (`rtl/iec_drive/`, commit `fe6dfe5`). GPL-3. Unchanged.
+
+**Minimig-AGA and TG68K** — `MINIMIG/` (`SOURCE.md` with the SHA-256 of every file). Minimig-AGA in its MiST port,
+github.com/mist-devel/minimig-mist commit `f9c64b7` (Dennis van Weeren, Rok Krajnc and others), GPL-3 or later; the
+TG68K CPU, github.com/TobiFlex/TG68K.C commit `ade33e3` (Tobias Gubener), LGPL-3. Copied unchanged; the MiST top
+level, its user I/O and video mixer are not used (LAmiga has its own, `LAmiga/10cl025/rtl/`).
 
 **Intel FPGA IP** — `altpll`, `altclkctrl`, `altddio_out`, `altremote_update`, `cycloneive_asmiblock` and inferred
 `altsyncram` block RAMs are generated by Quartus from parameters; no Intel source is copied into the repository.
@@ -128,6 +137,8 @@ its notice for the bitstream is in [Appendix A](#appendix-a-notices-for-the-bits
 | LSpectrum | `LSpectrum/ep4_ce15/rtl/zx_*.v`, `LSpectrum.v`, `cpu_t80.v` | The Spectrum 128K around T80 and JT49: bus with clock enables, paging, ULA video, contention, floating bus, keyboard, snapshot freeze |
 | L64 | `L64/ep4_ce15/rtl/c64_*.v`, `c1541*.v`, `L64.v` | The C64 around the cores of 1.2: bus and PLA, 6510 port, frame buffer (VGA 800x600), keyboard, turbo, snapshot restore mode; the 1541 drive logic (address decode, serial bus, stepper, GCR encoder / decoder, track buffer) |
 | LTari | `LTari/ep4_ce15/rtl/` | **ANTIC, GTIA, POKEY and the PIA written from scratch** from the Altirra Hardware Reference Manual (no other Atari FPGA core was looked at), MMU / banking, cartridges, SIO bridge to the ESP32, frame buffer, snapshots; only the CPU (T65) is external |
+| LDuke | `LDuke/10cl025/` | LQuake's computer with LDoom's OPL2 and a drawing unit for the Build engine (`dk_accel.v`); Duke Nukem 3D's platform layer (`sw/port/`) |
+| LAmiga | `LAmiga/10cl025/rtl/` | The Amiga 1200's board top level around Minimig-AGA and TG68K: PLL for 50 MHz, the ESP32's way into the core's SPI ports (`am_spi.v`), keyboard and mouse, video output with the OSD |
 | ESP32 firmware | `ESP32/v2/` | SD card browser, FAT16 / FAT32, TAP / TZX player and recorder, .z80 / .a64 / .a8s snapshots, C64 loaders and 1541 track service, C64 ROM installer, Atari disk drive (.atr, .xex / .com, .car), Bluetooth menu, screenshots |
 | Tools, tests, docs | `*/tools/`, `*/sim/`, `tests/`, `docs/` | Image generators, testbenches and models, the user documentation |
 
@@ -157,6 +168,8 @@ These are needed or useful but may not be published here. Get them yourself:
 | ESP32-A2DP library | separate project | ESP32 firmware build (section 4.4) |
 | Datasheets and schematics | third-party documents | `docs/vendor/README.md` lists them and their publishers |
 | Altirra Hardware Reference Manual | Avery Lee's document | Free download (Altirra / virtualdub.org); the reference LTari's chips are written from |
+| **Game data of LDoom, LQuake, LDuke**: Doom WAD files, Quake II pak files, `DUKE3D.GRP` | (c) id Software, 3D Realms | Get them yourself. Only the shareware / demo files (`DOOM1.WAD`, the Quake II demo's `pak0.pak`, the shareware `DUKE3D.GRP`) may be passed on; the full games' files must be your own, bought copies (for example GOG or Steam). On the card: a WAD anywhere, `QUAKE2/baseq2/pak*.pak`, `DUKE3D/DUKE3D.GRP`. |
+| **Amiga Kickstart ROM and AmigaOS** | (c) Cloanto / Hyperion Entertainment | LAmiga. **Must be bought**: Hyperion Entertainment's AmigaOS 3.2 or 3.1.4 (with the Kickstart ROM files for the A1200) or Cloanto's Amiga Forever, or read from an Amiga you own. On the card: `AMIGA/KICK.ROM` (256 KB, 512 KB or 1 MB; an Amiga Forever ROM needs its `rom.key` beside it), floppy images `AMIGA/*.adf`, a hard disk image `AMIGA/*.hdf`. The free AROS ROM starts the machine too. |
 | Games, tapes, disk images | their authors' copyright | SD card |
 
 The C64 files named exactly:
@@ -168,7 +181,7 @@ The C64 files named exactly:
 | `CHAR` | 4,096 bytes | `chargen-901225-01.bin` |
 | `DOS1541` or `1541` | 16,384 bytes | `dos1541-325302-01+901229-05.bin` (without it, no disk drive) |
 
-**Never publish a `.jic`, `.hex` or `.mem` that contains the C64 ROMs or DiagROM.** The tools that can make such
+**Never publish a `.jic`, `.hex` or `.mem` that contains the C64 ROMs or DiagROM, nor a Kickstart ROM, an `.adf` or an `.hdf`** (`tools/make_github.py` refuses them). The tools that can make such
 files for local tests (`L64/ep4_ce15/tools/mk_c64rom.py`, `LSpectrum/ep4_ce15/tools/mk_roms48k.py` with a DiagROM file) write into
 git-ignored or local folders.
 
@@ -290,6 +303,9 @@ The sketch is for I/O board revision 2; a revision 1 board (`Extra_PCB_CycloneIV
    (`AMenu/ep4_ce15/output_files/machines/*.LMC`; for the 10CL025 board the ones of `AMenu/10cl025/`).
 3. Put games anywhere, in folders (up to 320 entries per folder): Spectrum `.tap .tzx .z80`; C64
    `.d64 .prg .t64 .tap .a64`; Atari `.atr .xex .com .car .a8s`.
+4. For LDoom / LQuake / LDuke and LAmiga, the files of section 3 that you get yourself: a Doom WAD anywhere,
+   `QUAKE2/baseq2/` (pak files and the empty save folders, `LQuake/10cl025/README.md`), `DUKE3D/DUKE3D.GRP`,
+   `AMIGA/KICK.ROM` with your `.adf` / `.hdf` files.
 
 On the first L64 start the ESP32 shows "No ROMs in the flash yet", reads the four files, writes them into the flash,
 verifies them and restarts the C64 — a few seconds. From then on L64 starts without the card.
@@ -537,5 +553,5 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-The GPL-3, GPL-2 and CERN-OHL-S parts (JT49, VIC-II Kawari, the VIA, the SID, the CIA, jtopl2, Doom, Quake II) have their licence texts and
+The GPL-3, LGPL-3, GPL-2 and CERN-OHL-S parts (JT49, VIC-II Kawari, the VIA, the SID, the CIA, jtopl2, Doom, Quake II, Chocolate Duke Nukem 3D, Minimig-AGA, TG68K) have their licence texts and
 headers in their source folders; the complete source of every bitstream is this repository.

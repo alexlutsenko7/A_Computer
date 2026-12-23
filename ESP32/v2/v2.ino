@@ -34,6 +34,7 @@
 #include "src/loader.h"
 #include "src/quake.h"
 #include "src/duke.h"
+#include "src/amiga.h"
 #include "src/espat.h"
 
 /* I/O board revision 2: ESP32-WROVER-E-N16R8, its PSRAM on GPIO16 / GPIO17, so the control UART */
@@ -1888,6 +1889,7 @@ static void help(Print &r_out)
         "  quake [trace on|off]    LQuake: file requests (count, last; trace = each one)\r\n"
         "  quake mem A L | text A L W   LQuake: memory from A (hex), L bytes (hex), as bytes / rows of W chars\r\n"
         "  duke [trace on|off | mem A L]   LDuke: the same for Duke Nukem 3D\r\n"
+        "  amiga [reset|test|sum|watch|dbg|mem HH|cpu HH|chip HH|clear|ins NAME|kick NAME] LAmiga: state; reset; test program; LED sampled; FPGA debug words\r\n"
         "  ftp                     machine menu: the SD card's FTP server as F4 starts it; again: stop\r\n"
         "  wifi [trace on|off]     LNext's Wi-Fi module: state; trace = its answers on this port too\r\n"
         "  at <line>               a line for the Wi-Fi module as if the Next had sent it (AT+CWLAP ...)\r\n"
@@ -2364,6 +2366,11 @@ static void command(char *pc_line, Print &r_out)
         else if (strcasecmp(pc_cmd, "duke") == 0)
         {
             duke_console(pc_arg);
+        }
+/* LAmiga: its state, its reset */
+        else if (strcasecmp(pc_cmd, "amiga") == 0)
+        {
+            amiga_console(pc_arg);
         }
 /* the machine menu's FTP server as F4 starts it; once more: it stops */
         else if (strcasecmp(pc_cmd, "ftp") == 0)

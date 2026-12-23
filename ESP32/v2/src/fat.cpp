@@ -1138,18 +1138,38 @@ int32_t ff_update(FFILE *ps_file, uint32_t ui32_pos, const uint8_t *pui8_data, u
 {
 /* local variables */
     uint32_t ui32_index;
+    uint32_t ui32_lba;
     int32_t i32_result;
 
 /* start values */
     ui32_index = 0;
+    ui32_lba = 0;
     i32_result = FAT_EIO;
 /* inside the file and inside one sector */
     if ((ui32_count != 0) && ((ui32_pos + ui32_count) <= ps_file->ui32_size) &&
         (((ui32_pos & SECTOR_MASK) + ui32_count) <= FAT_SECTOR_SIZE))
     {
         ps_file->ui32_pos = ui32_pos;
+/* a whole sector: no need to read it first (it goes through the file's buffer, which then holds it) */
+        if (ui32_count == FAT_SECTOR_SIZE)
+        {
+            if (ff_lba(ps_file, &ui32_lba))
+            {
+                u_memcpy(ps_file->aui8_buf, pui8_data, FAT_SECTOR_SIZE);
+                ps_file->ui32_lba = ui32_lba;
+                if (sd_write(ui32_lba, ps_file->aui8_buf) == 0)
+                {
+                    i32_result = FAT_OK;
+                }
+                else
+                {
+/* the buffer's sector is not known any more */
+                    ps_file->ui32_lba = LBA_NONE;
+                }
+            }
+        }
 /* reading one byte brings the sector into the file's buffer */
-        if (ff_getc(ps_file) >= 0)
+        else if (ff_getc(ps_file) >= 0)
         {
             for (ui32_index = 0; ui32_index < ui32_count; ui32_index++)
             {
@@ -1707,6 +1727,39 @@ int32_t fw_patch(FWFILE *ps_file, uint32_t ui32_pos, uint8_t ui8_byte)
                 }
             }
         }
+    }
+    return i32_result;
+}
+
+
+/* fat.h: the file made ui32_size bytes long without writing its sectors (the clusters are taken, their */
+/* old contents stay in them); the bytes so far must be whole sectors */
+int32_t fw_grow(FWFILE *ps_file, uint32_t ui32_size)
+{
+/* local variables */
+    int32_t i32_result;
+
+/* start values */
+    i32_result = FAT_OK;
+    if (((ps_file->ui32_size & SECTOR_MASK) != 0) || (ui32_size < ps_file->ui32_size))
+    {
+        i32_result = FAT_EIO;
+    }
+    else if (ui32_size > ps_file->ui32_size)
+    {
+/* the chain long enough for the last sector */
+        if (file_lba(ps_file, (ui32_size - ONE) >> SECTOR_SHIFT) == 0)
+        {
+            i32_result = FAT_EFULL;
+        }
+        else
+        {
+            ps_file->ui32_size = ui32_size;
+        }
+    }
+    else
+    {
+/* already that long */
     }
     return i32_result;
 }

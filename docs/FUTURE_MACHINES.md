@@ -364,3 +364,35 @@ One field does not fit block RAM (320x224x12 bits = about 860 kbit; the 10CL025 
 Proposal: the doubler with the field offset first (interlace at no cost, smooth scrolling); a frame buffer later if
 the shimmer bothers. To check on the monitor: a game switching between normal and interlaced mode changes the frame
 between 524 and 525 lines.
+
+## 13. Amiga 1200 (discussion of 2026-12-18; nothing decided)
+
+The user asked what an Amiga 1200 (AGA chipset, 68EC020) would take. Estimate: possible on the 10CL025 only, but tight;
+the same kind of job as LNext (open core as an unchanged copy + our board layer).
+
+Core: **Minimig-AGA in its MiST port**. The MiST's EP3C25 has the same 24,624 LEs and 66 M9K as the 10CL025, 16-bit SDRAM,
+and an ARM controller serving floppy / hard disk over SPI (our ESP32's role). CPU **TG68K** in 68020 mode (LGPL, not
+cycle-exact; matters less on the A1200). Minimig is GPL.
+
+Work:
+1. **Fit check first (go / no-go):** scratch build of the MiST AGA core for the 10CL025, plus our extras (ESP link, OSD,
+   keyboard, I2S / Bluetooth, remote update; about 2-3k LEs). Block RAM is as critical as LEs (LNext used 66 of 66).
+2. Board layer: SDRAM (2 MB Chip RAM, Fast RAM, 512 KB Kickstart; Minimig's controller or an own copy as `md_sdram.v`),
+   ESP link bridge in place of the MiST's ARM interface (user_io), Amiga keyboard map, **mouse** (needed; the CH9350L
+   reports a USB mouse, not read yet; keyboard + mouse need a USB hub on J8).
+3. ESP32/v2: **.adf** floppies (like .d64, with write-back) and **.hdf** hard disk through the Gayle IDE as a sector
+   server (like `next.cpp`); WHDLoad games need the hard disk.
+4. **Kickstart 3.x is not free:** the user's own copy, installed from the SD card into the machine's ROM area (as the
+   C64 ROMs), never in github/. AROS m68k ROM = free fallback with lower compatibility.
+5. Video: native 15 kHz PAL; Minimig's scandoubler gives 31 kHz at 50 Hz. A 60-Hz-only monitor needs a frame buffer
+   (as `md_fb.v`), which competes with the chipset for SDRAM bandwidth. AGA 24-bit colour on our 12-bit DAC:
+   OCS / ECS games exact, HAM8 and 256-colour gradients banded.
+6. Easy parts: Paula (4 channels) into the existing audio / Bluetooth path, DB9 ports already Amiga joystick pinout,
+   pads as joysticks, machine file + a new ROM-area tag in the 2 MB position scheme.
+
+Risks, in order: LE / M9K fit with our extras, timing, the untried CH9350L mouse path, SDRAM bandwidth if a 60 Hz
+frame buffer is needed. Size: like LNext / LMega, several sessions (fit build -> wrapper + simulation -> ESP32 .adf /
+.hdf / Kickstart -> hardware).
+
+Cheaper alternative: **Amiga 500** (OCS / ECS): smaller, FX68K already in the repo, 4,096 colours match the DAC exactly;
+AGA-only games would not run.

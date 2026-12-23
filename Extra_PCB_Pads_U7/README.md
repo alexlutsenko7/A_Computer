@@ -3,7 +3,7 @@
 KiCad 10 project. Two DB9 sockets for **Sega Mega Drive pads** (3 and 6 buttons) on 5 V, with level shifters to
 the FPGA's 3.3 V pins. Atari-style joysticks and Master System pads work in the same sockets.
 
-Status (2026-11-23): designed, routed, rules check clean. **Bare boards and parts ordered separately (user, 2026-11-23); the user assembles them by hand.** Built and mounted by the user; **tested on the 10CL025 2026-12-02** with `tests/pad_test/` (JTAG-only image + `pad.tcl`): header row order right, all 12 lines, select through U3, both pads read as 6-button pads (A B C Start X Y Z + directions; Mode is on the side of the user's pads, not tested yet). No pad reader in the machines yet.
+Status (2026-11-23): designed, routed, rules check clean. **Bare boards and parts ordered separately (user, 2026-11-23); the user assembles them by hand.** Built and mounted by the user; **tested on the 10CL025 2026-12-02** with `tests/pad_test/` (JTAG-only image + `pad.tcl`): header row order right, all 12 lines, select through U3, both pads read as 6-button pads (A B C Start X Y Z + directions; Mode tested later). LNES, LMega, LDoom, LQuake, LDuke and LAmiga read the pads (`LNES/ep4_ce15/rtl/md_pads.v`); tested on the board (user, 2026-12-23).
 
 ## Size and mounting
 

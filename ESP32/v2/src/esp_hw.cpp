@@ -28,6 +28,7 @@
 #include "flash.h"
 #include "reset.h"
 #include "next.h"
+#include "amiga.h"
 #include "pccard.h"
 #include <setjmp.h>
 
@@ -41,6 +42,10 @@
 /* no chip select by the SPI driver; 8 MHz */
 #define L_NO_PIN (-1)
 #define LINK_HZ 8000000u
+/* LAmiga's SPI tunnel frames (amiga_spi): each byte keeps the loader busy for up to 0.9 us at its 56 MHz (the */
+/* flash pass-through shift plus the register accesses); at 8 MHz a byte came early now and then and was */
+/* dropped (2026-12-19), at 5 MHz (1.6 us per byte) there is room */
+#define AMIGA_LINK_HZ 5000000u
 /* the SD card's pins and the speeds tried */
 #define SD_SCK 18
 #define SD_MISO 19
@@ -76,6 +81,8 @@
 #define ID_Q2 0x51320001u
 /* LDuke ("DK": Duke Nukem 3D) */
 #define ID_DK 0x444B0001u
+/* LAmiga ("AM": Amiga 1200) */
+#define ID_AM 0x414D0001u
 /* the machine menu, without and with the flash stream, and with the machine positions */
 #define ID_MN 0x4D4E0001u
 #define ID_MN2 0x4D4E0002u
@@ -133,6 +140,8 @@
 /* the flash stream: command byte, header, data, two bytes for the answer's delay */
 #define FLS_HDR_MAX 4u
 #define FLS_RX_DELAY 2u
+/* LAmiga: the machine word's bits [28:16] = the SPI frame's bytes for the core (am_spi.v) */
+#define AM_LIMIT_SHIFT 16
 #define FLS_BUF (1 + 4 + FL_STREAM_MAX + 2)
 /* snapshot commands, and the command's place in the register */
 #define SNAP_CMD_SHIFT 28
@@ -214,6 +223,7 @@ enum
     R_SNAPCTL = 0x2C,
     R_SNAPCMD = 0x30,
     R_SNAPDAT = 0x34,
+    R_FLASH = 0x40,
     R_MCTL = 0x48
 };
 
@@ -258,6 +268,7 @@ int32_t g_i32_machine_next;
 int32_t g_i32_machine_doom;
 int32_t g_i32_machine_quake;
 int32_t g_i32_machine_duke;
+int32_t g_i32_machine_amiga;
 int32_t g_i32_machine_menu;
 /* hw.h: 1 = the menu has the three machine positions (link version 3) */
 int32_t g_i32_menu_positions;
@@ -295,6 +306,9 @@ static volatile bool g_b_menu_left;
 /* static RAM chops the Bluetooth audio) */
 static uint8_t *g_pui8_fls_tx;
 static uint8_t *g_pui8_fls_rx;
+/* LAmiga: the chip select the machine word has now (none after a start), link errors counted */
+static uint32_t g_ui32_am_sel;
+static uint32_t g_ui32_am_errors;
 /* the SD card is ready; its drive number in the SD library's driver */
 static bool g_b_sd_ok;
 static uint8_t g_ui8_sd_pdrv = SD_NO_DRIVE;
@@ -706,6 +720,96 @@ int32_t fl_stream(const uint8_t *pui8_hdr, uint32_t ui32_hdr_len, const uint8_t 
         }
     }
     return i32_result;
+}
+
+/* LAmiga (amiga.h): one transfer on the Minimig core's SPI bus. The machine word chooses the chip */
+/* select (rtl/am_spi.v), one flash stream frame carries the bytes (the core's byte for frame byte */
+/* k comes back in byte k + 2), and a write of the flash register ends the chip select. */
+int32_t amiga_spi(uint32_t ui32_sel, const uint8_t *pui8_tx, uint8_t *pui8_rx, uint32_t ui32_count)
+{
+/* local variables */
+    size_t s_len;
+    int32_t i32_result;
+
+/* start values: command, data, two bytes that clock the last answers out */
+    s_len = YES + ui32_count + FLS_RX_DELAY;
+    i32_result = AMIGA_OK;
+    if ((ui32_count == 0) || (ui32_count > AMIGA_SPI_MAX))
+    {
+        i32_result = AMIGA_EARG;
+    }
+/* the buffers, at the first use (the flash stream's, the same size) */
+    if ((i32_result == AMIGA_OK) && (g_pui8_fls_tx == NULL))
+    {
+        g_pui8_fls_tx = (uint8_t *)malloc(FLS_BUF);
+        g_pui8_fls_rx = (uint8_t *)malloc(FLS_BUF);
+        if ((g_pui8_fls_tx == NULL) || (g_pui8_fls_rx == NULL))
+        {
+/* no memory */
+            free(g_pui8_fls_tx);
+            free(g_pui8_fls_rx);
+            g_pui8_fls_tx = NULL;
+            g_pui8_fls_rx = NULL;
+            i32_result = AMIGA_EMEM;
+        }
+    }
+    if (i32_result == AMIGA_OK)
+    {
+/* everything collected goes first; the chip select, when it changes */
+        housekeeping();
+        flush_all();
+/* the machine word: the chip select and the frame's bytes for the core (am_spi.v: the two bytes */
+/* after them only bring the last answers back and must not clock the core, whose FIFOs would lose */
+/* a word); written when it changes */
+        if ((ui32_sel | (ui32_count << AM_LIMIT_SHIFT)) != g_ui32_am_sel)
+        {
+            g_ui32_am_sel = ui32_sel | (ui32_count << AM_LIMIT_SHIFT);
+            link_wr(R_MCTL, g_ui32_am_sel);
+        }
+/* the frame: command, the bytes, two zeros */
+        g_pui8_fls_tx[F_CMD] = CMD_FLS;
+        memcpy(g_pui8_fls_tx + YES, pui8_tx, ui32_count);
+        g_pui8_fls_tx[s_len - BYTE_2] = 0;
+        g_pui8_fls_tx[s_len - BYTE_1] = 0;
+/* one transaction, at the tunnel's slower rate */
+        g_s_linkspi.beginTransaction(SPISettings(AMIGA_LINK_HZ, MSBFIRST, SPI_MODE0));
+        digitalWrite(L_CS, LOW);
+        delayMicroseconds(CS_DELAY_US);
+        g_s_linkspi.transferBytes(g_pui8_fls_tx, g_pui8_fls_rx, s_len);
+        delayMicroseconds(CS_DELAY_US);
+/* the link's chip select off */
+        digitalWrite(L_CS, HIGH);
+        g_s_linkspi.endTransaction();
+        delayMicroseconds(CS_DELAY_US);
+        g_ui32_frame_ms = millis();
+/* the core's chip select off (the port stays enabled, its clock high) */
+        link_wr(R_FLASH, FL_EN);
+/* a byte late or dropped */
+        stat_frame();
+        if ((g_aui8_frx[F_STAT_FLAGS] & STAT_STREAM_ERROR) != 0)
+        {
+            g_ui32_am_errors++;
+            i32_result = AMIGA_ELINK;
+        }
+/* the answers */
+        if (pui8_rx != NULL)
+        {
+            memcpy(pui8_rx, g_pui8_fls_rx + YES + FLS_RX_DELAY, ui32_count);
+        }
+    }
+    return i32_result;
+}
+
+/* LAmiga: the machine word was written elsewhere (amiga.cpp's debug words): the next transfer writes it again */
+void amiga_sel_forget(void)
+{
+    g_ui32_am_sel = AMIGA_SEL_UNKNOWN;
+}
+
+/* LAmiga: link errors counted by amiga_spi (for the console) */
+uint32_t amiga_spi_errors(void)
+{
+    return g_ui32_am_errors;
 }
 
 /* 1 = that machine still answers on the link */
@@ -1219,6 +1323,8 @@ static void link_reset(void)
     g_ui32_snap_dat = 0;
     g_ui32_snap_res = 0;
     g_b_snap_done = false;
+/* LAmiga: the machine word of a new machine chooses no chip select */
+    g_ui32_am_sel = 0;
 }
 
 /* the loader's task: runs the loader until the machine leaves */
@@ -1270,13 +1376,13 @@ static bool probe(void)
     b_found = false;
     if ((ui32_id != ID_ZX) && (ui32_id != ID_C64) && (ui32_id != ID_AT) && (ui32_id != ID_MN) && (ui32_id != ID_MN2) &&
         (ui32_id != ID_MN3) && (ui32_id != ID_NES) && (ui32_id != ID_MD) && (ui32_id != ID_NX) && (ui32_id != ID_DM) &&
-        (ui32_id != ID_Q2) && (ui32_id != ID_DK))
+        (ui32_id != ID_Q2) && (ui32_id != ID_DK) && (ui32_id != ID_AM))
     {
 /* nearly an ID: say so, it is a wiring or timing problem */
         if (near_id(ui32_id, ID_ZX) || near_id(ui32_id, ID_C64) || near_id(ui32_id, ID_AT) || near_id(ui32_id, ID_MN) ||
             near_id(ui32_id, ID_MN2) || near_id(ui32_id, ID_MN3) || near_id(ui32_id, ID_NES) || near_id(ui32_id, ID_MD) ||
             near_id(ui32_id, ID_NX) || near_id(ui32_id, ID_DM) || near_id(ui32_id, ID_Q2) ||
-            near_id(ui32_id, ID_DK))
+            near_id(ui32_id, ID_DK) || near_id(ui32_id, ID_AM))
         {
             Serial.printf("loader: core id %08lx read with bit errors (link timing?)\r\n", (unsigned long)ui32_id);
         }
@@ -1296,6 +1402,7 @@ static bool probe(void)
         g_i32_machine_doom = 0;
         g_i32_machine_quake = 0;
         g_i32_machine_duke = 0;
+        g_i32_machine_amiga = 0;
         g_i32_machine_menu = 0;
 /* the C64 */
         if (ui32_id == ID_C64)
@@ -1336,6 +1443,11 @@ static bool probe(void)
         if (ui32_id == ID_DK)
         {
             g_i32_machine_duke = YES;
+        }
+/* the Amiga */
+        if (ui32_id == ID_AM)
+        {
+            g_i32_machine_amiga = YES;
         }
 /* the machine menu, any version; only version 3 has the machine positions */
         g_i32_menu_positions = 0;
@@ -1407,6 +1519,11 @@ static const char *machine_name(void)
     else if (g_i32_machine_duke != 0)
     {
         pc_name = "LDuke";
+    }
+/* the Amiga */
+    else if (g_i32_machine_amiga != 0)
+    {
+        pc_name = "LAmiga";
     }
     else
     {

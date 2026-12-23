@@ -2393,3 +2393,112 @@ hlineasm4 8 %, soft float / 64-bit division about 5 %; the simulated frame count
 - Whole computer in Questa (`LDuke/10cl025/sim/rtl/run_machine.sh +define+RUN_MS=20`, tb_lduke.sv from LQuake's):
   the self-test `sw/test` (now with the drawing unit: wall at an odd place, masked wall, floor row, flush after new
   texels, copy; 68 commands) PASS after ~12.5 ms, SDRAM model errors 0. Staged: Games/ESP_32/Machines/LDuke_10cl025.LMC.
+
+## 2026-12-19/20: LAmiga (Amiga 1200), the eleventh machine (10CL025 only)
+
+User: "lets try to make Amiga 1200 ... work independently". Fit check first: the MiST Minimig-AGA core, unchanged,
+compiled for the 10CL025: 20,970 LEs, 38/66 M9K, timing met: go.
+
+- Core: `MINIMIG/` (mist-devel/minimig-mist f9c64b7, TG68K upstream ade33e3; SOURCE.md). Board layer
+  `LAmiga/10cl025` (README.md): `am_pll.v` (module `amiga_clk_altera` for 50 MHz: 113.33 / 28.33 MHz),
+  `am_spi.v` (the link's FLS frames through the tape loader's flash port -> the core's SPI slaves),
+  `am_keyboard.v` (CH9350L keyboard + mouse), `am_video.v` (OSD), `LAmiga.v`. Core ID 414D_0001, tag byte E7,
+  machine file `AMenu/10cl025/output_files/machines/LAmiga_10cl025.LMC`. 22,972 LEs (93 %), timing met.
+- ESP32/v2 `amiga.cpp`: Kickstart from `AMIGA/KICK.ROM` (or `amiga kick NAME`), settings, floppy service (MFM read /
+  write of ADF files), console `amiga ...`; `amiga_spi()` in esp_hw.cpp at 5 MHz with retries.
+- Bugs found on the way, all fixed: core memory writes lost during the core's own 4-frame reset (wait 250 ms);
+  link bytes dropped at 8 MHz (5 MHz for these frames); CPU -> SDRAM controller paths needed 3 clocks, not the
+  MiST port's 4 (SDC); CPU type must be 3 (type 2 = 68000 exception frames -> Kickstart's Supervisor() returns to
+  0x0020xxxx); am_video never measured the frame (OSD off screen); Paula forgets disks at every reset (re-sent 1/s).
+- On hardware (user + console): AROS boots to its desktop (68000 and 68020), USB mouse and keyboard work; the user's
+  Kickstart 3.1.4 boots AmigaOS 3.2's Install disk in 68020 mode with 24 MB fast RAM (1,133 sectors read).
+- The OSD browser over the Amiga's picture works (user, after the am_video fix).
+- The user's keyboard + mouse through a USB hub: the CH9350L serves only the first device behind the hub
+  (capture with tests/kb_sniff: no frames at all from the second). Hence the **pad mouse** (user's choice of three):
+  Insert switches pad 2 / DB9-2 between port 1 joystick and mouse (am_keyboard.v; ramped speed, B / C = buttons).
+  Unit simulation PASS; 23,050 LEs, timing met; loaded and the Install disk boots again; not tried by hand.
+- Open: the user to see the 3.2 screen; floppy writes on hardware; sound, joysticks, Bluetooth, NTSC,
+  the machine file / start from flash, hard disk images (not implemented); remove the debug revision LAmiga_dbg
+  (scratch, `tmp/lamiga_dbg`) and perhaps the debug words; manuals, github/.
+- The user's Kickstart and AmigaOS 3.2 files (project root, `Amiga_soft/`, `tmp/amiga_sd_card/`) are never published.
+
+### 2026-12-20: LAmiga starts AmigaOS 3.2 from the SD card
+
+User: "So lets make Amiga bootable from sd card".
+
+- Hard disk images: ESP32/v2 `amiga.cpp` serves the core's Gayle IDE master as an ATA disk on `AMIGA/*.hdf`
+  (MiST hdd.c protocol over Paula's SPI port; IDENTIFY, READ / WRITE (MULTIPLE), VERIFY, SET MULTIPLE, CHS + LBA;
+  WinUAE geometry rule; RDB flags shown as 0x12 as on the MiST). `amiga hdf NAME`, `amiga mkhdf [MB]` (fat.cpp
+  `fw_grow`: clusters without writing), `amiga eject`; the browser lists .HDF; `ff_update` writes whole sectors
+  without reading them. The browser no longer opens at the start (user).
+- First install on the board broke (gray screens, "Program failed #8000000A / #80000004" after the reboot). The
+  user's backup of the card compared with the ADFs (amitools): 455 of 653 files damaged from byte 512 on, two bytes
+  more per sector. Cause: `amiga_spi()` sends two bytes more than it means (the answer comes two bytes late) and
+  those clocked one more 16-bit word into Paula: a FIFO word lost in every multi-sector read, a zero word added in
+  every write (also the cause of the earlier damaged Install3.2.adf after a floppy write). Fix: `am_spi.v` stops
+  the SPI clock after a byte count the firmware puts into machine word bits 28:16 (unit test PASS; 23,068 LEs, timing
+  met). Floppy writes now check the sectors' checksums and are off by default (`amiga fwrite on`).
+- Second install: all 653 files identical to the ADFs; AmigaOS 3.2 starts from HARDDISK.HDF to Workbench (user).
+  Fast RAM (24 MB) back on by default: its crash was the same link fault. Screen modes on the user's monitor: High
+  Res Laced flickers, MULTISCAN: Productivity is steady but the monitor crops the sides until the Overscan prefs
+  move the picture (the Amiga's 640 x 480 has 28 MHz pixels, not VGA's 25.175 MHz; a frame buffer to retime it was
+  judged not worth it). The status line names the image. Host tests PASS; machine file remade.
+- The pad mouse works on the board (user). Productivity's timing after the user's Overscan change: 28.9 kHz / 57 Hz
+  (monitor on VGA shows "1920x1080 @ 57 Hz"); the user leaves it so for now.
+- Later the same day: `amiga mkadf` (blank AMIGA/BLANK.ADF, all zeros; PC test compares it), the debug revision
+  LAmiga_dbg + `tmp/lamiga_dbg` deleted, its `ifdef DBG_TRAP` blocks out of LAmiga.v (production bitstream unchanged,
+  analysis clean), console commands trace / idesig / ideirq removed. The Gayle model stays without the link's two
+  extra bytes (that layer is esp_hw.cpp + am_spi.v, covered by am_spi's unit test).
+- Open: floppy writes on hardware (BLANK.ADF in DF0, writes on: user to format it), sound, joysticks, Bluetooth,
+  NTSC, the machine file / start from flash, manuals, github/.
+
+### 2026-12-23: LAmiga: NTSC, Aminet demos, turbo chip RAM by default
+
+- ESP32/v2 `amiga.cpp`: console `amiga chip HH` (chipset byte: 10 = AGA PAL, 12 = AGA NTSC; until the machine starts
+  again; NTSC boots, `am_video.v` already had the 525-line timing) and `amiga clear` (2 MB chip RAM zeroed in 4.1 s,
+  then the Amiga starts).
+- First Amiga sound heard on hardware: OK (user). Bluetooth is being tested by the user: no `disconnect` from the console.
+- Test software from Aminet `demo/aga` (staged in `tmp/amiga_aminet/`, tools in `tmp/amiga_tools/`: amitools + lhafile
+  in a Windows Python venv, xdms 1.3.2 built from Debian's source with w64devkit): Voyage, RiverHorse, OneFinger, Cream
+  written into the HDF's second partition (Work, LDH1, FFS DOS3) on a PC copy, read back identical, fsck clean, RDB +
+  system partition byte-identical, then copied to the card (backup first: `Amiga_soft/SD_BAckup/2026-12-23/`); the AGA
+  Point of Sale demo (.dms) as `AMIGA/AGAPOS.ADF`. Write into the HDF only with the board off.
+- AGAPOS: the star field filled with flashing grey-white noise. Not fast RAM (`amiga mem 3`), not old chip RAM contents
+  (`amiga clear`); WinUAE (A1200, the user's Kickstart 3.1.4) shows it clean. Its debugger: dual playfield, PF2 = star
+  planes, cleared each frame by a 516-line blit. Cause: the CPU too slow on chip RAM (core's 16-bit chipset slots), the
+  star drawing missed the buffer swap. CPU setting 07 (bit 2 = turbo chip RAM, `turbochipram` in minimig.v, as a real
+  A1200's 32-bit chip bus) fixes it (user) and is now the firmware default (`CFG_CPU`). User's full test with 07 pending
+  (Workbench from the HDF, file copy, the other demos).
+- Later: Voyage and Cream show torn horizontal fragments on the board, with CPU 07 and with 03 alike, and the same
+  in WinUAE (A1200, 68EC020, 2 MB chip + 8 MB Z2 fast, the user's 3.2 HDF copy `tmp/winuae/HARDDISK.HDF`, demos as a
+  directory drive): the demos' own behaviour on this machine / OS, not the core. River Horse + AGAPOS OK. CPU 07 stays.
+  (A status line with the settings was built and then dropped: user, not needed.)
+- Cause found: the demos inherit the AGA display registers (FMODE 64-bit fetch, BEAMCON0, BPLCON3/4) that AmigaOS 3.2
+  sets for the user's MULTISCAN:Productivity Workbench. Started from a clean PAL screen (Early Startup: Boot With No
+  Startup-Sequence) both run without issues on LAmiga (user). Not a core fault; old demos want a plain PAL boot or WHDLoad.
+
+### 2026-12-23: release preparation: LDuke and LAmiga in all documents, bought / own files
+
+User: "Prepare for commit, prepare the release - update all the documents including that files for Amiga needs to
+be purchased. Also include note for Duke3d etc games that data file for it user has to get themselves".
+
+- `tools/make_github.py`: LAmiga and MINIMIG published; `.adf .hdf .dms .lha`, `kick*.rom`, `rom.key` skipped and
+  in `.gitignore`; a content check refuses Kickstart images (11 11 / 11 14 4E F9 at 256 / 512 KB / 1 MB, or
+  AMIROMTYPE1), floppy images (901,120 bytes, DOS) and hard disk images (RDSK), as it already did for WAD / pak / GRP.
+  INSTALL/README.txt: LAmiga, the Kickstart to be bought, the full games' data to be bought / own.
+- User manual (10 languages, Word + PDF): new sections 17 LDuke and 18 LAmiga (Updating = 19, troubleshooting = 20),
+  section 5 "Game data and the Amiga's Kickstart: you get them yourself", rows in sections 1, 4, 5, 8 and 20;
+  edition of 23 December 2026. Installation guide (10 languages): LDuke / LAmiga rows, the Kickstart (bought) with its
+  steps, the games' data (shareware / demo may be passed on, full games bought). LAmiga's Bluetooth menu is F11.
+- README.md, BUILDING_AND_LICENSES.md, IP_BLOCKS.txt, ESP32/v2/README.md, LAmiga/10cl025/README.md: LDuke, LAmiga,
+  Minimig-AGA (GPL-3+), TG68K (LGPL-3), Chocolate Duke Nukem 3D (GPL-2+, Build licence), what is bought / the user's own.
+  L_Build_and_Install.docx and L_Third_Party.docx: LDoom, LQuake, LDuke, LAmiga added (machines, tags, core IDs, the
+  card, LEs per part).
+- Firmware v2 exported again (`ESP32/v2/build/esp32.esp32.esp32/v2.ino.bin` = INSTALL's LESP32.BIN; not uploaded:
+  the board is in the user's Bluetooth test). FPGA images unchanged.
+- Later the same day, user: "Everything was tested on the board." All materials now say so: LDuke's faster version,
+  LAmiga's floppy writes (`amiga fwrite on`; still off by default), joysticks / pads and Bluetooth, LNES, LMega,
+  LNext, LQuake, the pad board. Removed from the user manual (10 languages): the "newest, little tested" notes of
+  LNES / LMega and LNext, the LDuke simulation remark. README.md brought to the 10CL025 (intro, status of all eleven
+  machines, hardware table, layout note, build and programming commands); machine READMEs, build guide and
+  INSTALL/README.txt updated; documents and github/ rebuilt for the commit.

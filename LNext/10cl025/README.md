@@ -35,7 +35,11 @@ ESP32 moves the 512-byte sectors between it and the real card (`../../ESP32/vN/s
 While a sector is on its way the Next's CPU waits (`rtl/next_sd.v`): the link takes milliseconds where a real
 card port answers at once, and the core must not send its next command meanwhile.
 
-## Status (2026-11-19)
+## Status (2026-12-23)
+
+**Works on hardware and tested on the board** (user, 2026-12-23): started from its flash position with the user's card
+(folder `ZXNEXT`), USB keyboard, joysticks, sound, monitor picture, F3 Bluetooth menu, tapes, Wi-Fi, Print Screen.
+The history of the first runs follows.
 
 Built for the 10CL025 (2026-11-21, with the tape player, the Wi-Fi UART and the screenshot grabber): 18,826 logic
 elements (76 %), all 66 block RAMs, timing met. Print Screen on hardware 2026-11-21 (asked for on the ESP32's
@@ -57,9 +61,8 @@ bitstream loaded over JTAG, not yet installed from a machine file):
 - From the user's card (the real path: card on the ESP32): the boot ROM and `TBBLUE.FW` started and stopped at
   "Error opening 'menu.ini/.def'" (2026-11-19: the card held `TBBLUE.FW` only). Not run again with a complete
   folder yet.
-- Not tested: the USB keyboard on this machine (the keys came over JTAG; `rtl/next_keyboard.v` passes its
-  simulation), joysticks, sound, the picture on a monitor (it was read over JTAG), the start from the flash
-  (machine file, back to the menu), F3 Bluetooth menu, the 28 MHz CPU speed in programs.
+- At that first run not yet tried (since tested on the board, see above): the USB keyboard, joysticks, sound, the
+  picture on a monitor, the start from the flash, the F3 Bluetooth menu.
 
 Open points are in `../../docs/PLAN.md`.
 

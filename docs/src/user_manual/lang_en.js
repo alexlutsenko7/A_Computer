@@ -4,12 +4,12 @@
 /* ['table', header, rows, column widths in percent] */
 module.exports = {
   title: "L — User Manual",
-  subtitle: "One board, your choice of classic machines: ZX Spectrum 128K, Commodore 64, Atari 800XL / 130XE, Nintendo Entertainment System, Sega Mega Drive, ZX Spectrum Next, and the games Doom and Quake II. How to connect it, choose the machines and play. Edition of 9 December 2026.",
+  subtitle: "One board, your choice of classic machines: ZX Spectrum 128K, Commodore 64, Atari 800XL / 130XE, Nintendo Entertainment System, Sega Mega Drive, ZX Spectrum Next, Amiga 1200, and the games Doom, Quake II and Duke Nukem 3D. How to connect it, choose the machines and play. Edition of 23 December 2026.",
   page: "page",
   blocks: [
     /* ------------------------------------------------------------ 1 */
     ["h1", "1. What L is"],
-    ["p", "L is a small board set that becomes one of several classic home computers and game consoles. When you switch it on it shows the **machine menu**. You choose a machine, and a moment later the board is that machine: a ZX Spectrum, a Commodore 64, an Atari, a Nintendo console, a Sega console or a ZX Spectrum Next. Two more machines are small computers of their own that run id Software's Doom and Quake II. It is not an emulator program on a PC; the chips of the old machine are rebuilt inside the board."],
+    ["p", "L is a small board set that becomes one of several classic home computers and game consoles. When you switch it on it shows the **machine menu**. You choose a machine, and a moment later the board is that machine: a ZX Spectrum, a Commodore 64, an Atari, a Nintendo console, a Sega console, a ZX Spectrum Next or an Amiga 1200. Three more machines are small computers of their own that run id Software's Doom and Quake II and 3D Realms' Duke Nukem 3D. It is not an emulator program on a PC; the chips of the old machine are rebuilt inside the board."],
     ["p", "Games and programs come from a microSD card. A file list on the screen replaces the tape recorder, the disk drive and the cartridge slot. The picture goes to a VGA monitor, the sound to the audio socket or to Bluetooth headphones."],
     ["table", ["Machine", "What it is", "Files it uses"], [
       ["**LSpectrum**", "ZX Spectrum 128K (also runs 48K programs)", ".tap .tzx (tapes), .z80 (snapshots)"],
@@ -21,9 +21,11 @@ module.exports = {
       ["**LNext**", "ZX Spectrum Next", "The Spectrum Next's own files in the folder `ZXNEXT` (section 14)"],
       ["**LDoom**", "Doom, Doom II, Final Doom (section 15)", ".wad (the game's data)"],
       ["**LQuake**", "Quake II (section 16)", "Quake II's files in the folder `QUAKE2`"],
+      ["**LDuke**", "Duke Nukem 3D (section 17)", "`DUKE3D.GRP` (the game's data) in the folder `DUKE3D`"],
+      ["**LAmiga**", "Amiga 1200 (section 18)", ".adf (floppies), .hdf (hard disk); the Kickstart ROM in the folder `AMIGA`"],
     ], [18, 36, 46]],
     ["p", "The board keeps **three machines** at a time. Which three is your choice: every machine is a file on the SD card, and you can put any of them in place of another in about 15 seconds (section 4)."],
-    ["note", "The board set comes without games and other programs, and without the Commodore 64 ROMs. Section 5 says what each machine needs."],
+    ["note", "The board set comes without games and other programs, without the Commodore 64 ROMs, without the game data of Doom, Quake II and Duke Nukem 3D, and without the Amiga's Kickstart ROM, which must be bought. Section 5 says what each machine needs and where it comes from."],
 
     /* ------------------------------------------------------------ 2 */
     ["h1", "2. Connecting"],
@@ -85,9 +87,10 @@ module.exports = {
     ["table", ["If ...", "Then ..."], [
       ["the list of machines is empty", "The folder must be named `MACHINES`, in the top folder of the card, and the card must be FAT32 or FAT16."],
       ["the power fails while installing", "That position shows **(empty)**. Install the machine again. The menu and the other two positions are not touched."],
-      ["LNES or LMega starts but shows no list of games", "The ESP32 needs its newer firmware: section 17."],
-      ["LNext does not start", "Its files must be in the folder `ZXNEXT` on the card (section 14), and the ESP32 needs its newer firmware (section 17)."],
-      ["LDoom or LQuake shows no files or stops at once", "They need the ESP32 firmware of the second I/O board (section 17) and their game files on the card (sections 15 and 16)."],
+      ["LNES or LMega starts but shows no list of games", "The ESP32 needs its newer firmware: section 19."],
+      ["LNext does not start", "Its files must be in the folder `ZXNEXT` on the card (section 14), and the ESP32 needs its newer firmware (section 19)."],
+      ["LDoom, LQuake or LDuke shows no files or stops at once", "They need the ESP32 firmware of the second I/O board (section 19) and their game files on the card (sections 15 to 17)."],
+      ["LAmiga says **No Kickstart in AMIGA**", "Copy your Kickstart ROM into the folder `AMIGA` as `KICK.ROM` (section 18)."],
     ], [40, 60]],
     ["note", "Installing a machine never changes the files on the SD card. Installing L64 again keeps the C64 ROMs you put in (section 5)."],
 
@@ -107,6 +110,8 @@ module.exports = {
       "  ZXNEXT/      the Spectrum Next's files        ",
       "  Doom/        .wad                             ",
       "  QUAKE2/      Quake II's files (section 16)    ",
+      "  DUKE3D/      DUKE3D.GRP                       ",
+      "  AMIGA/       KICK.ROM  .adf  .hdf             ",
     ]],
     ["p", "Please respect the copyright: use only software and ROMs you are allowed to use. A game is not free just because it is old. Many old programs may be shared with their authors' permission, others may not."],
     ["table", ["Machine", "Needs before it starts", "Programs"], [
@@ -118,6 +123,8 @@ module.exports = {
       ["LNext", "**The Spectrum Next's files, once** (section 14)", "Whatever a Spectrum Next runs, from the folder `ZXNEXT`"],
       ["LDoom", "Nothing", "Doom's `.wad` files (section 15)"],
       ["LQuake", "**Quake II's files, once** (section 16)", "Quake II, from the folder `QUAKE2`"],
+      ["LDuke", "**The game's file `DUKE3D.GRP`, once** (section 17)", "Duke Nukem 3D, from the folder `DUKE3D`"],
+      ["LAmiga", "**A Kickstart ROM, bought, once** (section 18)", ".adf, .hdf: AmigaOS, games, programs"],
     ], [22, 38, 40]],
     ["h2", "The Commodore 64 ROMs (once)"],
     ["p", "The C64's built-in programs are copyrighted and are not part of L. Use copies you are entitled to: read from a C64 and a 1541 you own, or licensed ones."],
@@ -126,6 +133,9 @@ module.exports = {
       "Start **L64** in the machine menu. The ROMs are copied into the board (a few seconds, shown on the screen) and the C64 starts.",
       "From then on the C64 starts without the card. If a file is missing, the screen says where to put it. Without the 1541 file the C64 runs, but has no disk drive.",
     ]],
+    ["h2", "Game data and the Amiga's Kickstart: you get them yourself"],
+    ["p", "The game data of LDoom, LQuake and LDuke is not part of L. Only the shareware and demo files may be passed on: `DOOM1.WAD`, the Quake II demo's `pak0.pak` and the shareware `DUKE3D.GRP`. The files of the full games (Doom, Doom II, Final Doom, Quake II, Duke Nukem 3D) must be your own: buy the games (for example from GOG or Steam) and copy their data files to the card (sections 15 to 17)."],
+    ["p", "LAmiga needs the Amiga's **Kickstart ROM**, and for working with AmigaOS also **AmigaOS** itself. Both are copyrighted and **must be bought**: from Hyperion Entertainment (AmigaOS 3.2 or 3.1.4, which come with the Kickstart ROM files) or from Cloanto (Amiga Forever). Section 18 says where they go."],
     ["h2", "Copying files over Wi-Fi (F4 in the machine menu)"],
     ["p", "The card does not have to come out to get new games. In the machine menu, **F4** joins the board to your Wi-Fi network; a computer in the same network can then read and write the card's files."],
     ["ol", [
@@ -158,7 +168,7 @@ module.exports = {
       ["**F8**", "Computers: swaps the picture between 60 Hz and the machine's own 50 Hz. It is 60 Hz after every start. If the monitor shows nothing, press F8 again. LMega: section 13. LNES: no function."],
       ["**Print Screen**", "Saves the picture as `SCRNnnnn.BMP` in the folder the file list is in (LQuake: in the folder `QUAKE2`)"],
     ], [34, 66]],
-    ["note", "LNext, LDoom and LQuake have their own keys (sections 14 to 16). Of the keys above, LNext uses only F12, F3, F8 and Ctrl + Alt + Del; LDoom and LQuake use F3, Print Screen and Ctrl + Alt + Del (LDoom also F12)."],
+    ["note", "LNext, LDoom, LQuake, LDuke and LAmiga have their own keys (sections 14 to 18). Of the keys above, LNext uses only F12, F3, F8 and Ctrl + Alt + Del; LDoom, LQuake and LDuke use F3, Print Screen and Ctrl + Alt + Del (LDoom also F12); LAmiga uses F12 and Ctrl + Alt + Del, and **F11** for Bluetooth, because its F1 to F10 are the Amiga's."],
     ["p", "Short messages (for example **Speed: turbo**) appear for a few seconds on the bottom line of the picture. While a menu or the file list is open, the machine itself sees no keys."],
     ["h2", "The file list"],
     ["p", "The list shows folders first, then the files the running machine can use, white on blue over the picture."],
@@ -203,10 +213,11 @@ module.exports = {
       ["LNES", "Which socket is controller 1; whether the fire button is **A** (default) or B"],
       ["LMega", "Which socket is pad 1"],
       ["LNext", "No F4 menu: DB9-1 is the Next's left joystick, DB9-2 its right one. Their type (Kempston, Sinclair, cursor ...) is chosen in NextZXOS."],
-      ["LDoom, LQuake", "No F4 menu: all joysticks and pads act together"],
+      ["LDoom, LQuake, LDuke", "No F4 menu: all joysticks and pads act together"],
+      ["LAmiga", "No F4 menu: DB9-1 and pad socket 1 are the Amiga's joystick port, DB9-2 and pad socket 2 its mouse port (**Insert** makes that joystick the mouse, section 18)"],
     ], [18, 82]],
     ["p", "The consoles' pads have more buttons than a joystick. A joystick gives the directions and one button; the other buttons are on the keyboard (sections 12 and 13). With the pad board (below) real pads can be used instead."],
-    ["p", "**Pad board.** The optional pad board adds two sockets for **Sega Mega Drive pads** with 3 or 6 buttons (an Atari type joystick works there too). LNES, LMega, LDoom and LQuake use the pads with all their buttons; in LNES and LMega, F4 swaps pad sockets 1 and 2 together with the DB9 sockets. In the machine menu, the file list and the F3 / F4 menus every joystick and pad moves the selection: Up / Down move, Left / Right turn a page, the button (on a pad A, C or Start) is Enter, a pad's B goes back. In LNES, LMega, LDoom and LQuake a 6-button pad's **Mode** button held for 2 seconds returns to the machine menu."],
+    ["p", "**Pad board.** The optional pad board adds two sockets for **Sega Mega Drive pads** with 3 or 6 buttons (an Atari type joystick works there too). LNES, LMega, LDoom, LQuake, LDuke and LAmiga use the pads with all their buttons; in LNES and LMega, F4 swaps pad sockets 1 and 2 together with the DB9 sockets. In the machine menu, the file list and the F3 / F4 menus every joystick and pad moves the selection: Up / Down move, Left / Right turn a page, the button (on a pad A, C or Start) is Enter, a pad's B goes back. In LNES, LMega, LDoom, LQuake and LDuke a 6-button pad's **Mode** button held for 2 seconds returns to the machine menu."],
 
     /* ------------------------------------------------------------ 9 */
     ["h1", "9. LSpectrum (ZX Spectrum 128K)"],
@@ -304,7 +315,6 @@ module.exports = {
 
     /* ------------------------------------------------------------ 12 */
     ["h1", "12. LNES (Nintendo Entertainment System)"],
-    ["note", "LNES and LMega are new machines. When this edition was written they ran on the board, but had been tried with only a few games."],
     ["p", "The list of games opens by itself when LNES starts. Choose a .nes file and press **Enter**: the game starts. **F12** opens the list again for another game."],
     ["table", ["Button", "Controller 1", "Controller 2"], [
       ["Up, Down, Left, Right", "Joystick in DB9-1", "Joystick in DB9-2"],
@@ -355,7 +365,6 @@ module.exports = {
 
     /* ------------------------------------------------------------ 14 */
     ["h1", "14. LNext (ZX Spectrum Next)"],
-    ["note", "LNext is the newest machine. Loading from tape files and Wi-Fi were added last and have had little testing."],
     ["p", "LNext is the ZX Spectrum Next, the modern successor of the Spectrum: a faster processor (up to 28 MHz), 2 MB of memory, new graphics with sprites, and three sound chips. It runs **NextZXOS**, the Next's own system, which also offers the 48K and 128K Spectrum."],
     ["h2", "The Spectrum Next's files (once)"],
     ["p", "A Spectrum Next keeps its whole system on the SD card. These files are not part of L. Download the Spectrum Next distribution from `https://www.specnext.com/latestdistro/`."],
@@ -414,7 +423,7 @@ module.exports = {
 
     /* ------------------------------------------------------------ 15 */
     ["h1", "15. LDoom (Doom)"],
-    ["note", "LDoom and LQuake are the newest machines. They need the ESP32 firmware of the second I/O board (section 17). When this edition was written they ran on the board, but had been tried only briefly."],
+    ["note", "LDoom, LQuake and LDuke need the ESP32 firmware of the second I/O board (section 19)."],
     ["p", "LDoom plays id Software's Doom, Doom II and Final Doom. It is not a console: it is a small computer of its own that runs Doom's original program. The game's data is a **WAD file**, and the file decides the game: `DOOM1.WAD` (the shareware version), `DOOM.WAD`, `DOOMU.WAD` (Ultimate Doom), `DOOM2.WAD`, `PLUTONIA.WAD`, `TNT.WAD`. Only the shareware file may be passed on; the others must be your own copies."],
     ["p", "Put WAD files anywhere on the SD card. When LDoom starts, the list of WAD files opens: choose one and press **Enter**. Loading takes about 10 seconds (Doom II longer), then Doom starts. **F12** opens the list again; another WAD starts the game anew. Settings (`LDOOM.CFG`) and saved games are kept beside the WAD file."],
     ["table", ["Button (pad or joystick)", "In the game", "In Doom's menus"], [
@@ -475,14 +484,67 @@ module.exports = {
     ["p", "On the keyboard Quake II's own keys work, as on a PC (` opens its console). **F3** = Bluetooth (section 7), **Print Screen** saves the picture as `QUAKE2/SCRNnnnn.BMP` (the game stops for a moment), **Ctrl + Alt + Del** = machine menu. F12 has no function in LQuake."],
 
     /* ------------------------------------------------------------ 17 */
-    ["h1", "17. Updating the board"],
+    ["h1", "17. LDuke (Duke Nukem 3D)"],
+    ["note", "LDuke and LAmiga need the ESP32 firmware of the second I/O board (section 19)."],
+    ["p", "LDuke plays 3D Realms' Duke Nukem 3D on a computer of its own, with a drawing unit in the FPGA for the game's walls and floors and an FM sound chip for its music. **The game's data is not part of L: you get it yourself.** It is the file `DUKE3D.GRP`. The shareware version's file may be passed on unchanged; the file of the full game (version 1.3D or the Atomic Edition) must be your own, bought copy (for example from GOG or Steam)."],
+    ["h2", "The game's file (once)"],
+    ["ol", [
+      "On the SD card make the folder `DUKE3D` and copy `DUKE3D.GRP` into it.",
+      "Install **LDuke** with F12 in the machine menu (section 4) and start it. The game starts with its own intro.",
+    ]],
+    ["p", "Settings (`DUKE3D.CFG`) and saved games are written into the folder `DUKE3D`."],
+    ["table", ["Button (pad or joystick)", "In the game", "In the game's menus"], [
+      ["Up / Down", "Forward / back", "Choose"],
+      ["C held + Up / Down", "Look up / down", ""],
+      ["Left / Right", "Turn", "Change a setting"],
+      ["B (joystick button)", "Fire", "Enter"],
+      ["C", "Open (doors, switches)", "Back"],
+      ["A", "Jump", "Enter"],
+      ["X", "Crouch", ""],
+      ["Y", "Next weapon", ""],
+      ["Z (held)", "Run", ""],
+      ["Start", "The game's menu", "Back"],
+      ["Mode, short", "The LDuke menu (below)", ""],
+      ["Mode, held 2 s", "Back to the machine menu", ""],
+    ], [30, 36, 34]],
+    ["p", "**The LDuke menu** lists the game's cheat codes: god mode, everything, weapons, items, keys, walking through walls, a view from behind, the whole map, steroids, going to a level (Left / Right: episode and level), quick save and quick load. **Up / Down** choose, **B** (or A, C) applies, **Start** or **Mode** closes. The codes work only in a game, and not at the hardest skill level. On the keyboard the codes can be typed directly."],
+    ["p", "On the keyboard the game's own keys work: cursor keys, **Ctrl** fire, **Space** open, **Alt** strafe, **Shift** run, **A** jump, **Z** crouch, **1** to **0** weapons, **Enter** inventory, **Tab** map, **Esc** menu, **Page Up / Page Down** look up / down. **F3** is the Bluetooth menu (section 7), so the game's load screen is reached through its menu (Esc) or with **F9** (quick load). **Print Screen** saves the picture into the folder `DUKE3D`, **Ctrl + Alt + Del** = machine menu."],
+
+    /* ------------------------------------------------------------ 18 */
+    ["h1", "18. LAmiga (Amiga 1200)"],
+    ["p", "LAmiga is an Amiga 1200: the AGA chipset, a 68020 processor, 2 MB chip memory and 24 MB fast memory, a floppy drive and a hard disk. The floppies are disk images (`.adf`) and the hard disk is an image file (`.hdf`) on the SD card; AmigaOS 3.2 can be installed on it and then starts from the card."],
+    ["h2", "The Kickstart ROM (once): it must be bought"],
+    ["note", "The Amiga's Kickstart ROM and AmigaOS are copyrighted and are **not part of L: you have to buy them**. They are sold by Hyperion Entertainment (AmigaOS 3.2 or 3.1.4, which come with the Kickstart ROM files for the A1200) and by Cloanto (Amiga Forever). A Kickstart read from an Amiga you own may be used too. The free AROS ROM also starts the machine, but runs fewer programs."],
+    ["ol", [
+      "On the SD card make the folder `AMIGA` and copy the Kickstart ROM into it as `KICK.ROM` (256 KB, 512 KB or 1 MB). An Amiga Forever ROM needs its file `rom.key` beside it.",
+      "Copy your floppy images (`.adf`) and, if you have one, a hard disk image (`.hdf`) into the folder `AMIGA`.",
+      "Install **LAmiga** with F12 in the machine menu (section 4) and start it. The Kickstart loads in a moment. Without a floppy and a hard disk the Amiga shows its picture asking for a disk.",
+    ]],
+    ["h2", "Floppies and the hard disk"],
+    ["p", "**F12** opens the file list in the folder `AMIGA`. **Enter** on an `.adf` puts that floppy into drive DF0; another `.adf` replaces it. Enter on an `.hdf` makes it the hard disk and starts the Amiga again. LAmiga starts with the floppy drive empty and the first `.hdf` of the folder as its hard disk, so an installed AmigaOS starts by itself. A floppy in DF0 starts before the hard disk."],
+    ["p", "AmigaOS (Workbench) is bought as well: install AmigaOS 3.2 from its floppy images onto a hard disk image, as on a real Amiga. An empty hard disk image is made on a PC, for example with WinUAE (CD & Hard drives, Add Hardfile, Create hardfile). In this version the floppy images are write-protected for the Amiga."],
+    ["h2", "Keys, mouse and joysticks"],
+    ["table", ["Key", "What it does"], [
+      ["**Windows** keys (**Menu** = right Amiga)", "Left / right Amiga key"],
+      ["**End**", "Help"],
+      ["**Ctrl** + both **Windows** keys", "The Amiga's reset"],
+      ["**Insert**", "DB9-2 / pad socket 2: joystick or mouse"],
+      ["**F12**", "File list: floppy and hard disk images"],
+      ["**F11**", "Bluetooth audio menu (section 7)"],
+      ["**Ctrl + Alt + Del**", "Back to the machine menu"],
+    ], [36, 64]],
+    ["p", "A USB mouse is the Amiga's mouse. The board's keyboard socket serves one USB device: behind a USB hub only the first device works. With the keyboard in the socket, **Insert** makes the joystick in DB9-2 or pad socket 2 the mouse: the directions move the pointer, **B** is the left button, **C** the right one; Insert again makes it a joystick. A joystick in DB9-1 or pad socket 1 is the Amiga's joystick; press its button once before it moves. Pad buttons **B**, **C**, **A** are fire buttons 1, 2, 3."],
+    ["p", "AmigaOS's screen modes **PAL: High Res** and **MULTISCAN: Productivity** (640 × 480, steady) suit a VGA monitor. Old games and demos expect a plain PAL Amiga; started from a Workbench in Productivity mode some show a broken picture. Then hold both mouse buttons while the Amiga starts, choose **Boot With No Startup-Sequence** and start the program from the Shell. F2 snapshots, F8 and Print Screen have no function in LAmiga."],
+
+    /* ------------------------------------------------------------ 19 */
+    ["h1", "19. Updating the board"],
     ["p", "Updates are files in the folder `INSTALL` of the project's download. They are needed only when a new version is published."],
     ["h2", "The ESP32 (file list, Bluetooth)"],
     ["ol", [
       "Take `LESP32.BIN` from `ESP32_UPDATE/v1` (first I/O board: the ESP32 is a small plug-in board) or `ESP32_UPDATE/v2` (second I/O board: USB-C socket on the board).",
       "Copy it to the top folder of the SD card, put the card in and switch on. The update runs by itself.",
     ]],
-    ["p", "LNES, LMega, LNext, LDoom and LQuake need this firmware: do it before you install them. LDoom and LQuake work only with the second I/O board (`v2`)."],
+    ["p", "LNES, LMega, LNext, LDoom, LQuake, LDuke and LAmiga need this firmware: do it before you install them. LDoom, LQuake, LDuke and LAmiga work only with the second I/O board (`v2`)."],
     ["h2", "The machine menu"],
     ["ol", [
       "Take `LUPDATE.BIN` from `MENU_UPDATE/10cl025`.",
@@ -500,8 +562,8 @@ module.exports = {
     ["note", "The machine menu itself, the files on the card and the settings (Bluetooth, Wi-Fi, time zone) stay. Do not keep `LRESET.TXT` in the files you copy to a card: every card that has it erases the machines again."],
     ["p", "The machines themselves are updated by installing their newer `.LMC` files (section 4)."],
 
-    /* ------------------------------------------------------------ 18 */
-    ["h1", "18. If something does not work"],
+    /* ------------------------------------------------------------ 20 */
+    ["h1", "20. If something does not work"],
     ["table", ["Problem", "What to do"], [
       ["No picture after F8", "The monitor does not accept 50 Hz: press F8 again."],
       ["The file list is empty", "The card must be FAT32 or FAT16, not exFAT. Press F12 again after changing the card. The list shows only the files the running machine can use."],
@@ -516,8 +578,11 @@ module.exports = {
       ["An Atari game hangs at its start", "Load the .atr again and answer **F1** (No BASIC)."],
       ["LNext shows an error at its start, or no picture", "The folder `ZXNEXT` must hold the complete Spectrum Next distribution, on a FAT32 card (section 14). No picture: press F8."],
       ["A console game is refused", "LNES: its cartridge type is not built in. LMega: games above 4 MB and games with extra chips in the cartridge do not run."],
-      ["LDoom shows no WAD files", "The files must end in `.wad`. LDoom needs the ESP32 firmware of the second I/O board (section 17)."],
+      ["LDoom shows no WAD files", "The files must end in `.wad`. LDoom needs the ESP32 firmware of the second I/O board (section 19)."],
       ["LQuake says **No folder QUAKE2**, or saving does not work", "The folder `QUAKE2/baseq2` with `pak0.pak` and the empty save folders must be on the card (section 16)."],
+      ["LDuke does not start the game", "The folder `DUKE3D` with `DUKE3D.GRP` must be on the card (section 17)."],
+      ["LAmiga says **No Kickstart in AMIGA** or **Kickstart: wrong size or no ROM.KEY**", "The Kickstart ROM must be `AMIGA/KICK.ROM`, 256 KB, 512 KB or 1 MB; an Amiga Forever ROM needs `rom.key` beside it (section 18)."],
+      ["An old Amiga game or demo shows a broken picture", "Hold both mouse buttons while the Amiga starts, choose **Boot With No Startup-Sequence** and start it from the Shell (section 18)."],
     ], [38, 62]],
   ],
 };
